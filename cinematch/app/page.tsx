@@ -11,6 +11,8 @@ export default function Home() {
   return (
     <main>
       <h1>CineMatch</h1>
+      <p>Welcome to CineMatch!</p>
+      <p>Find your next favorite movie!</p>
       <MovieCard movie={sampleMovie} />
     </main>
   );
