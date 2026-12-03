@@ -27,7 +27,9 @@ export default function MovieCard({ movie }: MovieCardProps) {
             <h2 className = "font-semibold">{movie.title}</h2>
 
             {movie.release_date && <p>{movie.release_date.slice(0, 4)} </p>}
-
+            
+            {/*For now, each card remembers its own Like until the page refreshes.*/}
+            
             <button type = "button" aria-label={'Liked ' + movie.title} onClick={() => setLiked(previous => !previous)} className="mt-3 rounded border px-3 py-1">
                 {liked ? '❤️ Liked' : '🤍 Like'}
             </button>

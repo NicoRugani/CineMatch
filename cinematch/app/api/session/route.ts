@@ -6,8 +6,9 @@ export function POST(request: NextRequest) {
     if (request.cookies.has(cookieName)) {
         return NextResponse.json({cookieReceived: true});
     }
-    const response = NextResponse.json({cookieRecived: false});
+    const response = NextResponse.json({cookieReceived: false});
 
+    // On the first visit, give the browser a random token to send on later requests.
     response.cookies.set(cookieName, crypto.randomUUID(), {
         httpOnly: true,
         sameSite: "lax",

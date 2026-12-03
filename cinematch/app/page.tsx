@@ -1,5 +1,6 @@
 import MovieCard from "./MovieCard";
 
+// Use sample TMDB data to test the card while the movie lookup is being built.
 const sampleMovie = {
   id: 343611,
   title: "Jack reacher: Never Go Back",
