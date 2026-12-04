@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import MovieCard, { type Movie } from "./MovieCard";
+import MovieShelf from "./MovieShelf";
 
 /** Lets visitors search the catalog from any page in the shared layout. */
 export default function NavMovieSearch() {
@@ -137,11 +138,7 @@ function SearchResults({term, onClose}: SearchResultsProps) {
                 Close
             </button>
         </div>
-        <div className="flex flex-wrap gap-4">
-            {movies.map(movie => (
-                <MovieCard key={movie.id} movie={movie} />
-            ))}
-        </div>
+        {movies.length > 0 && <MovieShelf movies={movies} label="Search results" />}
     </div>
   );
 }

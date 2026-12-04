@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import MovieCard, { type Movie } from "./MovieCard";
 import { useCollections } from "./CollectionProvider";
 import { sampleDailyPicks } from "./sampleMovies";
+import MovieShelf from "./MovieShelf";
 
 
 /** Discover (/) presents movie suggestions in the order supplied by the data source. */
@@ -65,11 +66,7 @@ const likedIds = entries
             From Your Watchlist
           </h2>
           {fromWatchlist.length > 0 ? (
-            <div className = "flex gap-4 overflow-x-auto pb-2">
-              {fromWatchlist.map(movie => (
-                <MovieCard key={movie.id} movie={movie} />
-              ))}
-            </div>
+            <MovieShelf movies={fromWatchlist} label="From Your Watchlist" />
           ) : (
             <p>Movies you save to watch later will appear here.</p>
           )}
@@ -127,10 +124,6 @@ function RecommendationResults({
   if (suggestions.length === 0) return <p>No new suggestions for these likes yet.</p>;
 
   return (
-    <div className="flex flex-nowrap gap-4 overflow-x-auto pb-2">
-      {suggestions.map(movie => (
-        <MovieCard key={movie.id} movie={movie} />
-      ))}
-    </div>
+    <MovieShelf movies={suggestions} label="You Might Like" />
   );
 }

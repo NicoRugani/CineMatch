@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import MovieCard from "../MovieCard";
+
 import { useCollections, type CollectionEntry } from "../CollectionProvider";
+import MovieShelf from "../MovieShelf";
 
 
 
@@ -51,13 +52,20 @@ export default function ProfilePage() {
 
     const watchlist = getRow(entries, "watchlistedAt", watchlistOrder);
 
-    function renderCard(entry: CollectionEntry) {
-        return <MovieCard key={entry.movie.id} movie={entry.movie} />;
-    }
 
     return (
         <main className="mx-auto w-full max-w-6xl space-y-8 px-5 py-8">
             <h1 className = "text-3xl font-semibold">My Profile</h1>
+
+            <section aria-labelledby="restart-session-heading" className="space-y-2">
+                <h2 id="restart-session-heading" className="text-2xl font-semibold">
+                    Restart Session
+                </h2>
+                <p>Clear your collection and start over.</p>
+                <button type="button" onClick={() => window.location.reload()} className="rounded-full border px-3 py-1.5 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2">
+                    Restart
+                </button>
+            </section>
 
             <section aria-labelledby="watched-heading" className = "space-y-4">
                 <h2 id="watched-heading" className = "text-2xl font-semibold">
@@ -75,9 +83,7 @@ export default function ProfilePage() {
                 </div>
 
                 {watched.length > 0 ? (
-                    <div className = "flex flex-wrap gap-4">
-                        {watched.map(renderCard)}
-                    </div>
+                    <MovieShelf movies={watched.map(entry => entry.movie)} label={likedOnly ? "Liked movies" : "Watched movies"} />
                 ) : (
                     <p>{likedOnly ? "Movies you like will appear here." : "Movies you mark as watched will appear here."}</p>
             )}
@@ -93,9 +99,7 @@ export default function ProfilePage() {
 
                 
                 {watchlist.length > 0 ? ( 
-                    <div className = "flex gap-4 overflow-x-auto pb-2">
-                        {watchlist.map(renderCard)}
-                    </div>
+                    <MovieShelf movies={watchlist.map(entry => entry.movie)} label="Watchlist" />
                 ) : (
                     <p>Save a movie to your watchlist to find it here later.</p>
                 )}

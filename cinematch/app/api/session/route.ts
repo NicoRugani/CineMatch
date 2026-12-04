@@ -4,16 +4,18 @@ const cookieName = "cinematch_session";
 
 /** POST /api/session issues a browser token on first visit and reports whether the request carried one. */
 export function POST(request: NextRequest) {
-    if (request.cookies.has(cookieName)) {
-        return NextResponse.json({cookieReceived: true});
-    }
-    const response = NextResponse.json({cookieReceived: false});
+    const existingToken = request.cookies.get(cookieName)?.value;
+    const response = NextResponse.json({cookieReceived: Boolean(existingToken)});
 
-    // On the first visit, give the browser a random token to send on later requests.
-    response.cookies.set(cookieName, crypto.randomUUID(), {
+
+    // keep the same profile and renew for another year
+
+    response.cookies.set(cookieName, existingToken || crypto.randomUUID(), {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-    })
+        maxAge: 60 * 60 * 24 * 365, // one year
+    });
+
     return response;
 }
