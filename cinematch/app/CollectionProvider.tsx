@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { Movie } from "./MovieCard";
-import { inception, jackReacher, darkKnight } from "./sampleMovies";
+
 
 
 export type CollectionEntry = {
@@ -12,28 +12,6 @@ export type CollectionEntry = {
   watchlistedAt: string | null;
 };
 
-// Sample membership dates let the Profile rows be filtered and sorted independently.
-
-const sampleCollection: CollectionEntry[] = [
-  {
-    movie: inception,
-    watchedAt: "2026-11-29",
-    likedAt: "2026-11-29",
-    watchlistedAt: "2026-11-29",
-  },
-  {
-    movie: jackReacher,
-    watchedAt: null,
-    likedAt: null,
-    watchlistedAt: "2026-10-03",
-  },
-  {
-    movie: darkKnight,
-    watchedAt: "2026-11-29",
-    likedAt: null,
-    watchlistedAt: null,
-  },
-];
 
 
 type CollectionAction = "like" | "watched" | "watchlist";
@@ -47,7 +25,7 @@ const CollectionsContext = createContext<CollectionsValue | null>(null);
 
 /** Holds in-memory collection entries keyed by TMDB ID for components beneath this provider. */
 export function CollectionsProvider({ children }: { children: ReactNode }) {
-  const [entries, setEntries] = useState(sampleCollection);
+  const [entries, setEntries] = useState<CollectionEntry[]>([]);
 
   function toggleMovie(movie: Movie, action: CollectionAction) {
     const now = new Date().toISOString();
