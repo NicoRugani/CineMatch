@@ -1,5 +1,6 @@
 "use client";
 import {useRef, useState} from "react";
+import {useCollections} from "./CollectionProvider";
 
 
 
@@ -12,74 +13,69 @@ export type Movie = {
 };
 
 type MovieCardProps = {
-  movie: Movie;
-
-  // Profile keeps this movie's actions in sync across both collection rows.
-  collectionControl?: {
-    liked: boolean;
-    watched: boolean;
-    onToggleLike: () => void;
-    onToggleWatched: () => void;
-  };
+    movie: Movie;
 };
 
-export default function MovieCard({ movie, collectionControl }: MovieCardProps) {
+export default function MovieCard({movie}: MovieCardProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const { entries, toggleMovie } = useCollections();
 
-    // Discover keeps temporary state shared by the card and its dialog.
-    const [localStatus, setLocalStatus] = useState({ liked: false, watched: false });
-    const { liked, watched } = collectionControl ?? localStatus;
+    // Find this visitor's saved state for the movie displayed on this card.
+    const entry = entries.find(item => item.movie.id === movie.id);
+    const liked = Boolean(entry?.likedAt);
+    const watched = Boolean(entry?.watchedAt);
+    const watchlisted = Boolean(entry?.watchlistedAt);
 
     function toggleLike() {
-        if (collectionControl) {
-            collectionControl.onToggleLike();
-            return;
-        }
-        setLocalStatus(previous => ({ liked: !previous.liked, watched: true }));
+        toggleMovie(movie, "like");
     }
 
     function toggleWatched() {
-        if (collectionControl) {
-            collectionControl.onToggleWatched();
-            return;
-        }
-        // Marking watched alone never adds a Like; unwatching clears any Like.
-        setLocalStatus(previous => ({ liked: false, watched: !previous.watched }));
+        toggleMovie(movie, "watched");
     }
+
+    function toggleWatchlist() {
+        toggleMovie(movie, "watchlist");
+    }
+
 
     //Remember the failed poster path so you can try a different poster
     const [failedPosterPath, setFailedPosterPath] = useState<string | null>(null);
     const posterPath = movie.poster_path;
     const year = movie.release_date?.slice(0,4);
 
-    //both views use the same art
-    const poster = posterPath && posterPath !== failedPosterPath ?(
-        <img 
-            key={posterPath}
-            src={`https://image.tmdb.org/t/p/w500${posterPath}`}
-            alt={`${movie.title} poster`}
-            className="block aspect-[2/3] w-full rounded-lg object-cover"
-            ref = {(image) => {
-                if(image && image.complete && image.naturalWidth === 0){
-                    setFailedPosterPath(posterPath);
-                }
-            }}
-            onError = {() => setFailedPosterPath(posterPath)}
-        />
-    ) :(
-        <span className="flex aspect-[2/3] items-center justify-center rounded-lg">
-            No poster available
+    // Reserve the poster space before loading so a missing or failed image cannot move the controls.
+    const poster = (
+        <span className="block aspect-[2/3] w-full overflow-hidden rounded-lg">
+            {posterPath && posterPath !== failedPosterPath ? (
+                <img
+                    key={posterPath}
+                    src={`https://image.tmdb.org/t/p/w500${posterPath}`}
+                    alt={`${movie.title} poster`}
+                    className="block h-full w-full object-cover"
+                    ref={image => {
+                        if (image && image.complete && image.naturalWidth === 0) {
+                            setFailedPosterPath(posterPath);
+                        }
+                    }}
+                    onError={() => setFailedPosterPath(posterPath)}
+                />
+            ) : (
+                <span className="flex h-full w-full items-center justify-center rounded-lg border px-2 text-center text-sm">
+                    No poster available
+                </span>
+            )}
         </span>
     );
 
     const collectionButtons = (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2">
             <button
                 type="button"
                 aria-label={'Like ' + movie.title}
                 aria-pressed={liked}
                 onClick={toggleLike}
-                className="rounded-md border px-3 py-1.5 text-sm"
+                className="min-h-9 rounded-md border px-1 py-1 text-sm"
             >
                 {liked ? "♥ Liked" : "♡ Like"}
             </button>
@@ -88,21 +84,29 @@ export default function MovieCard({ movie, collectionControl }: MovieCardProps) 
                 aria-label={'Mark ' + movie.title + ' as watched'}
                 aria-pressed={watched}
                 onClick={toggleWatched}
-                className="rounded-md border px-3 py-1.5 text-sm"
+                className="min-h-9 rounded-md border px-1 py-1 text-sm"
             >
                 {watched ? "✓ Watched" : "Mark watched"}
+            </button>
+            <button
+                type="button"
+                aria-label={`${watchlisted ? "Remove" : "Add"} ${movie.title} ${watchlisted ? "from" : "to"} watchlist`}
+                onClick={toggleWatchlist}
+                className="min-h-14 rounded-md border px-1 py-1 text-sm"
+            >
+                {watchlisted ? "Remove from watchlist" : "Add to watchlist"}
             </button>
         </div>
     );
 
     return (
-        <article className="w-full max-w-48 rounded-lg border p-3">
+        <article className="w-[min(10.5rem,calc((100vw_-_3.5rem)/2))] max-w-full shrink-0 rounded-lg border p-3 text-base font-normal sm:w-48">
             {/* the card is a button that opens the dialog */}
             <button type = "button" aria-label = {`View details for ${movie.title}`} onClick={() => dialogRef.current?.showModal()} className = "block w-full rounded-lg text-left">
                 {poster}
-                <span className="mt-2 block font-semibold">{movie.title}</span>
+                <span className="mt-2 line-clamp-2 h-10 break-words font-semibold leading-5">{movie.title}</span>
             </button>
-            {year && <p className="text-sm text-gray-500">{year}</p>}
+            <p className="min-h-5 text-sm text-gray-500">{year}</p>
             <div className = "mt-3">{collectionButtons}</div>
 
 

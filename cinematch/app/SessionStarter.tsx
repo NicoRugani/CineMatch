@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from "react";
 
 
-// This component is used to start a session with the server when the app is first loaded. it will display an error message if the session could not be started.
+/** Requests the session cookie when the app opens and shows a message if the request fails. */
 export default function SessionStarter() {
     const started = useRef(false);
     const [failed, setFailed] = useState(false);

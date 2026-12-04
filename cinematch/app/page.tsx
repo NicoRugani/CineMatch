@@ -20,6 +20,7 @@ const sampleMovies = [
 
 ];
 
+/** Discover (/) presents movie suggestions in the order supplied by the data source. */
 export default function Home() {
   return (
     <main>
@@ -27,11 +28,9 @@ export default function Home() {
       <p>Welcome to CineMatch!</p>
       <p>Find your next favorite movie!</p>
 
-      {/* for now, just brute force render each movie card with sample data. Later, we will fetch the data from the server and render it dynamically. */}
       <section className="mb-3 text-lg font-semibold">
         <h2>You might like</h2>
         <div className="flex flex-wrap gap-4">
-          {/*keeps the incoming order*/}
           {sampleMovies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} />
           ))}

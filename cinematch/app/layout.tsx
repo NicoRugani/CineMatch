@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SessionStarter from "./SessionStarter";
+import Link from "next/link";
+import { CollectionsProvider } from "./CollectionProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -18,6 +20,7 @@ export const metadata: Metadata = {
   description: "Discover movies and keep track of your favorites with Cinematch.",
 };
 
+/** Supplies the shared header, navigation, and session startup for every page. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -41,19 +44,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <nav>
             <ul className="flex gap-4">
               <li>
-                <a href="/" className="text-blue-500 hover:underline">
+                <Link href="/" className="text-blue-500 hover:underline">
                   Discover
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/profile" className="text-blue-500 hover:underline">
-                  profile
-                </a>
+                <Link href="/profile" className="text-blue-500 hover:underline">
+                  Profile
+                </Link>
               </li>
             </ul>
           </nav>
         </header>
-        {children}
+        {/* Discover and Profile share this collection for the browser visit. */}
+        <CollectionsProvider>{children}</CollectionsProvider>
       </body>
     </html>
   );
