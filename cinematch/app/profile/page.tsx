@@ -111,14 +111,29 @@ export default function ProfilePage() {
         }));
     } 
 
+    function toggleWatched(movieId: number) {
+        const now = new Date().toISOString();
+        setEntries(previous => previous.map(entry => {
+            if (entry.movie.id !== movieId) return entry;
+
+            // Liked is a subset of Watched. Watchlist membership is independent.
+            if (entry.watchedAt !== null) {
+                return { ...entry, watchedAt: null, likedAt: null };
+            }
+            return { ...entry, watchedAt: now };
+        }));
+    }
+
     function renderCard(entry: CollectionEntry) {
         return(
             <MovieCard 
                 key={entry.movie.id}
                 movie={entry.movie}
-                likeControl={{
+                collectionControl={{
                     liked: entry.likedAt !== null,
-                    onToggle: () => toggleLike(entry.movie.id),
+                    watched: entry.watchedAt !== null,
+                    onToggleLike: () => toggleLike(entry.movie.id),
+                    onToggleWatched: () => toggleWatched(entry.movie.id),
                 }}
             />
         );

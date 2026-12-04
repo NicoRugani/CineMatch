@@ -14,27 +14,38 @@ export type Movie = {
 type MovieCardProps = {
   movie: Movie;
 
-  // Profile supplies this so every copy of the movie shares one Like.
-  likeControl?: {
+  // Profile keeps this movie's actions in sync across both collection rows.
+  collectionControl?: {
     liked: boolean;
-    onToggle: () => void;
+    watched: boolean;
+    onToggleLike: () => void;
+    onToggleWatched: () => void;
   };
 };
 
-export default function MovieCard({ movie, likeControl }: MovieCardProps) {
+export default function MovieCard({ movie, collectionControl }: MovieCardProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
 
-    // the card and its dialog share one like until persistence is ready
-    const [localLiked, setLocalLiked] = useState(false);
-    const liked = likeControl?.liked ?? localLiked;
+    // Discover keeps temporary state shared by the card and its dialog.
+    const [localStatus, setLocalStatus] = useState({ liked: false, watched: false });
+    const { liked, watched } = collectionControl ?? localStatus;
 
     function toggleLike() {
-        if (likeControl) {
-            likeControl.onToggle();
-        } else {
-      setLocalLiked(previous => !previous);
+        if (collectionControl) {
+            collectionControl.onToggleLike();
+            return;
+        }
+        setLocalStatus(previous => ({ liked: !previous.liked, watched: true }));
     }
-  }
+
+    function toggleWatched() {
+        if (collectionControl) {
+            collectionControl.onToggleWatched();
+            return;
+        }
+        // Marking watched alone never adds a Like; unwatching clears any Like.
+        setLocalStatus(previous => ({ liked: false, watched: !previous.watched }));
+    }
 
     //Remember the failed poster path so you can try a different poster
     const [failedPosterPath, setFailedPosterPath] = useState<string | null>(null);
@@ -61,16 +72,27 @@ export default function MovieCard({ movie, likeControl }: MovieCardProps) {
         </span>
     );
 
-    const likeButton = (
-        <button
-            type="button"
-            aria-label = {'Like ' + movie.title}
-            aria-pressed={liked}
-            onClick={() => toggleLike()}
-            className="rounded-md border px-3 py-1.5 text-sm"
-        >
-            {liked ? "♡ Unlike" : "♥ Like"}
-        </button>
+    const collectionButtons = (
+        <div className="flex flex-wrap gap-2">
+            <button
+                type="button"
+                aria-label={'Like ' + movie.title}
+                aria-pressed={liked}
+                onClick={toggleLike}
+                className="rounded-md border px-3 py-1.5 text-sm"
+            >
+                {liked ? "♥ Liked" : "♡ Like"}
+            </button>
+            <button
+                type="button"
+                aria-label={'Mark ' + movie.title + ' as watched'}
+                aria-pressed={watched}
+                onClick={toggleWatched}
+                className="rounded-md border px-3 py-1.5 text-sm"
+            >
+                {watched ? "✓ Watched" : "Mark watched"}
+            </button>
+        </div>
     );
 
     return (
@@ -81,7 +103,7 @@ export default function MovieCard({ movie, likeControl }: MovieCardProps) {
                 <span className="mt-2 block font-semibold">{movie.title}</span>
             </button>
             {year && <p className="text-sm text-gray-500">{year}</p>}
-            <div className = "mt-3">{likeButton}</div>
+            <div className = "mt-3">{collectionButtons}</div>
 
 
             <dialog 
@@ -109,10 +131,9 @@ export default function MovieCard({ movie, likeControl }: MovieCardProps) {
 
                         <div className = "w-32">{poster}</div>
                         <p>{movie.overview || "Synopsis unavailable."}</p>
-                        {likeButton}
+                        {collectionButtons}
                 </div>
             </dialog>
         </article>
     );
 }
-    
