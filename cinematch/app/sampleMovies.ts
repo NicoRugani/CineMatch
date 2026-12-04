@@ -27,5 +27,36 @@ export const darkKnight: Movie = {
   poster_path: "/qJ2tW6WMUDvZuZwK7WcI3a654V9.jpg",
 };
 
-// Sample recommendation order until the backend supplies ranked movies.
-export const discoverMovies: Movie[] = [inception, jackReacher];
+// These movies start outside the sample visitor's collection.
+const arrival: Movie = {
+  id: 329865,
+  title: "Arrival",
+  release_date: "2016-11-11",
+  poster_path: null,
+  overview: "A linguist works to understand the visitors who have arrived on Earth.",
+};
+
+const toyStory: Movie = {
+  id: 862,
+  title: "Toy Story",
+  release_date: "1995-11-22",
+  poster_path: null,
+  overview: "Two rival toys have to work together to get home.",
+};
+
+const moonlight: Movie = {
+  id: 376867,
+  title: "Moonlight",
+  release_date: "2016-10-21",
+  poster_path: null,
+  overview: "Three chapters follow Chiron as he grows up in Miami.",
+};
+
+// Fixed examples let us build the featured layout before daily selection is live.
+export const sampleDailyPicks = {
+  personalized: arrival,
+  random: toyStory,
+};
+
+// Preserve the order supplied by the recommendation source.
+export const discoverMovies: Movie[] = [moonlight, inception, jackReacher, darkKnight];

@@ -16,9 +16,10 @@ export type Movie = {
 
 type MovieCardProps = {
     movie: Movie;
+    featured?: boolean;
 };
 
-export default function MovieCard({movie}: MovieCardProps) {
+export default function MovieCard({movie, featured = false}: MovieCardProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const { entries, toggleMovie } = useCollections();
 
@@ -102,7 +103,12 @@ export default function MovieCard({movie}: MovieCardProps) {
     );
 
     return (
-        <article className="w-[min(10.5rem,calc((100vw_-_3.5rem)/2))] max-w-full shrink-0 rounded-lg border p-3 text-base font-normal sm:w-48">
+        <article className={`max-w-full shrink-0 rounded-lg border p-3 text-base font-normal ${
+            featured
+                ? "w-64"
+                : "w-[min(10.5rem,calc((100vw_-_3.5rem)/2))] sm:w-48"
+            }`}
+        >
             {/* the card is a button that opens the dialog */}
             <button type = "button" aria-label = {`View details for ${movie.title}`} onClick={() => dialogRef.current?.showModal()} className = "block w-full rounded-lg text-left">
                 {poster}
