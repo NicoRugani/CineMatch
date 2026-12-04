@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
         );
     }
 
-    const token = process.env.TMDP_API_TOKEN;
+    const token = process.env.TMDB_API_TOKEN;
     if(!token){
         return NextResponse.json(
             {error: "TMDB token not configured."},
@@ -28,8 +28,8 @@ export async function GET(request: NextRequest) {
                 id => fetch(`https://api.themoviedb.org/3/movie/${id}/recommendations`,
                     {
                         headers:{
-                            Authorization: 'Bearer ${token}',
-                            accept: "application.json",
+                            Authorization: `Bearer ${token}`,
+                            accept: "application/json",
                     },
                 }
             )
