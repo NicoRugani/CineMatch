@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import MovieCard from "./MovieCard";
-import { sampleCatalog } from "./sampleMovies";
+import MovieCard, { type Movie } from "./MovieCard";
 
 /** Lets visitors search the catalog from any page in the shared layout. */
 export default function NavMovieSearch() {
@@ -11,12 +10,7 @@ export default function NavMovieSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Search the full catalog, including movies already watched or saved.
-  const searchTerm = query.trim().toLowerCase();
-  const results = searchTerm
-    ? sampleCatalog.filter(movie =>
-        movie.title.toLowerCase().includes(searchTerm)
-      )
-    : [];
+  const searchTerm = query.trim();
 
   useEffect(() => {
     // A click or keyboard focus outside search dismisses the results.
@@ -77,30 +71,77 @@ export default function NavMovieSearch() {
           aria-label="Movie search results"
           className="absolute inset-x-0 top-full z-30 max-h-[70dvh] overflow-y-auto border-b bg-[var(--background)] shadow-lg"
         >
-          <div className="mx-auto max-w-6xl space-y-4 px-5 py-4">
-            <div className="flex items-center justify-between gap-4">
-              <p role="status">
-                {results.length === 0
-                  ? `No movies found for “${query.trim()}”.`
-                  : `${results.length} ${results.length === 1 ? "match" : "matches"}`}
-              </p>
-              <button
-                type="button"
-                onClick={closeSearch}
-                className="rounded-md border px-3 py-1"
-              >
-                Close search
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-4">
-              {results.map(movie => (
-                <MovieCard key={movie.id} movie={movie} />
-              ))}
-            </div>
-          </div>
+          <SearchResults key={searchTerm} term={searchTerm} onClose={closeSearch} />
         </section>
       )}
+    </div>
+  );
+}
+
+type SearchResultsProps = {
+    term: string;
+    onClose: () => void;
+};
+
+/** loads matches for one title and renders */
+
+function SearchResults({term, onClose}: SearchResultsProps) {
+    const [movies, setMovies] = useState<Movie[]>([]);
+    const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadMovies(){
+            try{
+                const params = new URLSearchParams({query: term});
+                const response = await fetch(`/api/movies/search?${params}`, {signal: controller.signal});
+                if(!response.ok){
+                    throw new Error("Movie search failed");
+                }
+
+                const matches: Movie[] = await response.json();
+                if(controller.signal.aborted) return;
+
+                setMovies(matches);
+                setStatus("ready");
+            } catch{
+                if(!controller.signal.aborted){
+                    setStatus("error");
+                }
+            }
+        }
+
+        const timer = window.setTimeout(loadMovies, 300);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [term]);
+    
+    let message = "Searching...";
+    if (status === "error") {
+    message = "Movie search couldn't load. Close search and try again.";
+  } else if (status === "ready") {
+    message = movies.length === 0
+      ? `No movies found for “${term}”.`
+      : `${movies.length} ${movies.length === 1 ? "match" : "matches"}`;
+  }
+
+  return(
+    <div className = "mx-auto max-w-6xl space-y-4 px-5 py-4">
+        <div className="flex items-center justify-between gap-4">
+            <p role="status">{message}</p>
+            <button type="button" onClick={onClose} className="rounded-full border px-3 py-1">
+                Close
+            </button>
+        </div>
+        <div className="flex flex-wrap gap-4">
+            {movies.map(movie => (
+                <MovieCard key={movie.id} movie={movie} />
+            ))}
+        </div>
     </div>
   );
 }
