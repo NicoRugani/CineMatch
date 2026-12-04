@@ -52,6 +52,22 @@ export default function ProfilePage() {
 
     const watchlist = getRow(entries, "watchlistedAt", watchlistOrder);
 
+    async function startOver() {
+  const confirmed = window.confirm(
+    "Start a new profile? You’ll lose access to your current movie lists and reccomendations on this browser."
+  );
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch("/api/session", { method: "DELETE" });
+    if (!response.ok) throw new Error("Session reset failed");
+
+    window.location.reload();
+  } catch {
+    window.alert("Couldn’t start a new profile. Please try again.");
+  }
+}
+
 
     return (
         <main className="mx-auto w-full max-w-6xl space-y-8 px-5 py-8">
@@ -62,7 +78,7 @@ export default function ProfilePage() {
                     Restart Session
                 </h2>
                 <p>Clear your collection and start over.</p>
-                <button type="button" onClick={() => window.location.reload()} className="rounded-full border px-3 py-1.5 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2">
+                <button type="button" onClick={startOver} className="rounded-full border px-3 py-1.5 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2">
                     Restart
                 </button>
             </section>

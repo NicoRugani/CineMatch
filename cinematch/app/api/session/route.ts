@@ -19,3 +19,17 @@ export function POST(request: NextRequest) {
 
     return response;
 }
+
+/** Forget this browser's profile so the next visit starts a fresh one. */
+export function DELETE() {
+  const response = NextResponse.json({ reset: true });
+
+  response.cookies.set(cookieName, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+
+  return response;
+}
