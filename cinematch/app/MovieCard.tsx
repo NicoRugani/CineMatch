@@ -3,21 +3,38 @@ import {useRef, useState} from "react";
 
 
 
-type MovieCardProps = {
-    movie:{
-        id: number;
-        title: string;
-        release_date: string | null;
-        poster_path: string | null;
-        overview?: string | null;
-    }
-}
+export type Movie = {
+  id: number;
+  title: string;
+  release_date: string | null;
+  poster_path: string | null;
+  overview?: string | null;
+};
 
-export default function MovieCard({ movie }: MovieCardProps) {
+type MovieCardProps = {
+  movie: Movie;
+
+  // Profile supplies this so every copy of the movie shares one Like.
+  likeControl?: {
+    liked: boolean;
+    onToggle: () => void;
+  };
+};
+
+export default function MovieCard({ movie, likeControl }: MovieCardProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
 
     // the card and its dialog share one like until persistence is ready
-    const [liked, setLiked] = useState(false);
+    const [localLiked, setLocalLiked] = useState(false);
+    const liked = likeControl?.liked ?? localLiked;
+
+    function toggleLike() {
+        if (likeControl) {
+            likeControl.onToggle();
+        } else {
+      setLocalLiked(previous => !previous);
+    }
+  }
 
     //Remember the failed poster path so you can try a different poster
     const [failedPosterPath, setFailedPosterPath] = useState<string | null>(null);
@@ -49,7 +66,7 @@ export default function MovieCard({ movie }: MovieCardProps) {
             type="button"
             aria-label = {'Like ' + movie.title}
             aria-pressed={liked}
-            onClick={() => setLiked(previous => !previous)}
+            onClick={() => toggleLike()}
             className="rounded-md border px-3 py-1.5 text-sm"
         >
             {liked ? "♡ Unlike" : "♥ Like"}
