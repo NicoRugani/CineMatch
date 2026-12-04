@@ -60,3 +60,7 @@ export const sampleDailyPicks = {
 
 // Preserve the order supplied by the recommendation source.
 export const discoverMovies: Movie[] = [moonlight, inception, jackReacher, darkKnight];
+
+export const sampleCatalog: Movie[] = [
+  inception, jackReacher, darkKnight, arrival, toyStory, moonlight
+];

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SessionStarter from "./SessionStarter";
+import NavMovieSearch from "./NavMovieSearch";
 import Link from "next/link";
 import { CollectionsProvider } from "./CollectionProvider";
 
@@ -39,25 +40,39 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <SessionStarter />
-        <header className="flex items-center justify-between border-b px-4 py-2">
-          <h1 className="text-lg font-semibold">CineMatch</h1>
-          <nav>
-            <ul className="flex gap-4">
-              <li>
-                <Link href="/" className="text-blue-500 hover:underline">
-                  Discover
-                </Link>
-              </li>
-              <li>
-                <Link href="/profile" className="text-blue-500 hover:underline">
-                  Profile
-                </Link>
-              </li>
-            </ul>
-          </nav>
-        </header>
-        {/* Discover and Profile share this collection for the browser visit. */}
-        <CollectionsProvider>{children}</CollectionsProvider>
+
+        {/* Search results and both pages use the same visitor collection. */}
+        <CollectionsProvider>
+          <header className="border-b">
+            <nav
+              aria-label="Main navigation"
+              className="relative grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-2 sm:grid-cols-[auto_1fr_auto]"
+            >
+              <Link href="/" className="text-lg font-semibold">
+                CineMatch
+              </Link>
+
+              <div className="col-span-2 row-start-2 flex justify-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                <NavMovieSearch />
+              </div>
+
+              <ul className="col-start-2 row-start-1 flex gap-4 sm:col-start-3">
+                <li>
+                  <Link href="/" className="text-blue-500 hover:underline">
+                    Discover
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/profile" className="text-blue-500 hover:underline">
+                    Profile
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+          </header>
+
+          {children}
+        </CollectionsProvider>
       </body>
     </html>
   );

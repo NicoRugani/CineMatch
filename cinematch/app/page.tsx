@@ -2,14 +2,12 @@
 
 import MovieCard from "./MovieCard";
 import{ useCollections } from "./CollectionProvider";
-import { discoverMovies, sampleDailyPicks } from "./sampleMovies";
+import{ discoverMovies, sampleDailyPicks } from "./sampleMovies";
+
 
 /** Discover (/) presents movie suggestions in the order supplied by the data source. */
 export default function Home() {
-  const {entries} = useCollections();
-
-  //New suggestions exclude movies the visior has watched or saved
-
+  const {entries} = useCollections();  
 
   const excludedIds = new Set(
     entries.filter(entry => entry.watchedAt !== null || entry.watchlistedAt !== null).map(entry => entry.movie.id)
@@ -17,12 +15,16 @@ export default function Home() {
 
   const suggestions = discoverMovies.filter(movie => !excludedIds.has(movie.id));
 
-  const fromWatchlist = entries.filter(entry => entry.watchlistedAt !== null).map(entry => entry.movie);
+  const fromWatchlist = entries
+  .filter(entry => entry.watchlistedAt !== null && entry.watchedAt === null)
+  .map(entry => entry.movie);
 
   return(
 
     <main className="mx-auto w-full max-w-6xl space-y-10 px-5 py-8">
       <h1 className="text-3xl font-semibold">Discover</h1>
+
+
       <div className="mx-auto grid max-w-2xl justify-items-center gap-8 sm:grid-cols-2">
       <section aria-labelledby="daily-personalized" className="w-64 max-w-full">
         <h2 id="daily-personalized" className="mb-3 text-xl font-semibold leading-7 sm:min-h-14">
