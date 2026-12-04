@@ -7,7 +7,9 @@ import {useCollections} from "./CollectionProvider";
 export type Movie = {
   id: number;
   title: string;
+  // TMDB release date in YYYY-MM-DD format, or null if unknown.
   release_date: string | null;
+  // Relative TMDB image path, including the leading slash, or null for no poster.
   poster_path: string | null;
   overview?: string | null;
 };
