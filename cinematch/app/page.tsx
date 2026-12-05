@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import MovieCard, { type Movie } from "./MovieCard";
 import { useCollections } from "./CollectionProvider";
-import { sampleDailyPicks } from "./sampleMovies";
+import DailyRandomPick from "./DailyRandomPick";
 import MovieShelf from "./MovieShelf";
+
 
 
 /** Discover (/) presents movie suggestions in the order supplied by the data source. */
 export default function Home() {
   const { entries, ready } = useCollections(); 
 
-  const excludedIds = new Set(
-    entries.filter(entry => entry.watchedAt !== null || entry.watchlistedAt !== null).map(entry => entry.movie.id)
-  );
+  const excludedIds = useMemo(() => {
+    const savedIds = entries
+      .filter(entry => entry.watchedAt !== null || entry.watchlistedAt !== null)
+      .map(entry => entry.movie.id);
+
+    return new Set(savedIds);
+  }, [entries]);
 
   // The route accepts up to five liked movie IDs.
 const likedIds = entries
@@ -58,7 +63,7 @@ const likedIds = entries
         <h2 id="daily-random" className="mb-3 text-xl font-semibold leading-7 sm:min-h-14">
           Random Pick
         </h2>
-        <MovieCard movie={sampleDailyPicks.random} featured />
+        {ready && <DailyRandomPick excludedIds={excludedIds} />}
       </section>
     </div>
 
