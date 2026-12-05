@@ -12,7 +12,7 @@ import GenreBrowser from "./GenreBrowser";
 
 /** Discover (/) presents movie suggestions in the order supplied by the data source. */
 export default function Home() {
-  const { entries, ready } = useCollections();
+  const { entries } = useCollections();
   const [randomId, setRandomId] = useState<number | null>(null);
 
   const excludedIds = useMemo(() => {
@@ -52,7 +52,6 @@ const likedIds = entries
         <h2 id="daily-personalized" className="mb-3 text-xl font-semibold leading-7 sm:min-h-14">
           Your Daily Recommendation
         </h2>
-        {ready && (
         <DailyPersonalizedPick
           candidates={suggestions}
           randomId={randomId}
@@ -60,7 +59,6 @@ const likedIds = entries
           loading={Boolean(likedIds) && !ranked}
           failed={ranked?.status === "error"}
         />
-      )}
       </section>
 
       <section aria-labelledby="daily-random" className="w-64 max-w-full">

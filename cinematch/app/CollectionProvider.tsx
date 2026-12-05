@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import Welcome, { minimumLikes, type WelcomeStep } from "./Welcome";
 import type { Movie } from "./MovieCard";
 
 
@@ -25,15 +27,18 @@ const actions = {
 type CollectionsValue = {
   entries: CollectionEntry[];
   canChangeMovie: (id: number) => boolean;
-  ready: boolean;
   toggleMovie: (movie: Movie, action: CollectionAction) => Promise<void>;
 };
+
+const welcomeKey = "cinematch.welcomePending";
 
 const CollectionsContext = createContext<CollectionsValue | null>(null);
 
 /** Loads the browser's collection and shares confirmed saves across every card. */
 export function CollectionsProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<CollectionEntry[]>([]);
+  const router = useRouter();
+  const [welcomeStep, setWelcomeStep] = useState<WelcomeStep>("intro");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
@@ -55,7 +60,8 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
 
         // A new browser profile should get its own daily pick, including after Start over.
         if (active && !cookieReceived) {
-        localStorage.removeItem("cinematch.dailyPersonalized");
+          localStorage.removeItem("cinematch.dailyPersonalized");
+          localStorage.setItem(welcomeKey, "intro");
         }
 
         const response = await fetch("/api/collection", { cache: "no-store" });
@@ -63,6 +69,14 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
 
         const saved: CollectionEntry[] = await response.json();
         if (active) {
+          const previous = localStorage.getItem(welcomeKey);
+          // Older profiles have no completion marker. Keep their existing Likes.
+          const qualified = saved.filter(entry => entry.likedAt !== null).length >= minimumLikes;
+          let step: WelcomeStep = "intro";
+          if (previous === "complete" || (!previous && qualified)) step = "complete";
+          if (previous === "picking" || previous === "yes") step = "picking";
+          localStorage.setItem(welcomeKey, step);
+          setWelcomeStep(step);
           setEntries(saved);
           setReady(true);
         }
@@ -148,14 +162,30 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const likedCount = entries.filter(entry => entry.likedAt !== null).length;
+
+  function changeWelcomeStep(step: "picking" | "complete") {
+    if (step === "complete") {
+      if (saving.current.size || likedCount < minimumLikes) return;
+      router.replace("/");
+    }
+    localStorage.setItem(welcomeKey, step);
+    setWelcomeStep(step);
+  }
+
   function canChangeMovie(id: number) {
     return ready && !pendingIds.has(id);
   }
 
   return (
-    <CollectionsContext.Provider value={{ entries, ready, canChangeMovie, toggleMovie }}>
+    <CollectionsContext.Provider value={{ entries, canChangeMovie, toggleMovie }}>
       {error && <p role="alert">{error}</p>}
-      {children}
+      {!ready ? (
+        !error && <main className="p-8" aria-busy="true">Loading your profile…</main>
+      ) : welcomeStep === "complete" ? children : (
+        <Welcome step={welcomeStep} likedCount={likedCount} saving={pendingIds.size > 0}
+          onStart={() => changeWelcomeStep("picking")} onFinish={() => changeWelcomeStep("complete")} />
+      )}
     </CollectionsContext.Provider>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useCollections } from "./CollectionProvider";
 import type { Movie } from "./MovieCard";
 import MovieShelf from "./MovieShelf";
 
@@ -41,7 +43,7 @@ export default function GenreBrowser({ starter = false }: { starter?: boolean })
 
   return (
     <section aria-label={label} className="space-y-3">
-      <h2 className="text-xl font-semibold">{label}</h2>
+      {!starter && <h2 className="text-xl font-semibold">{label}</h2>}
       <label className="inline-flex items-center gap-2">
         Genre
         <select value={genre === "top" ? (data?.genre ?? "top") : genre}
@@ -58,8 +60,9 @@ export default function GenreBrowser({ starter = false }: { starter?: boolean })
         : data === null ? <p role="status">Couldn’t load movies. <button className="underline"
             onClick={() => setAttempt(n => n + 1)}>Try again</button></p>
         : <>
-            {data.movies.length ? <MovieShelf movies={data.movies} label={label} />
-              : <p>No movies found for this genre.</p>}
+            {!data.movies.length ? <p>No movies found for this genre.</p> : starter ? (
+              <StarterMovieGrid movies={data.movies} />
+            ) : <MovieShelf movies={data.movies} label={label} />}
             {data.pages > 1 && <div className="flex items-center gap-4 text-sm">
               <button disabled={page <= 1} className="underline disabled:opacity-40"
                 onClick={() => setPage(page - 1)}>Previous page</button>
@@ -69,5 +72,30 @@ export default function GenreBrowser({ starter = false }: { starter?: boolean })
             </div>}
           </>}
     </section>
+  );
+}
+
+function StarterMovieGrid({ movies }: { movies: Movie[] }) {
+  const { entries, canChangeMovie, toggleMovie } = useCollections();
+  return (
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5">
+      {movies.map(movie => {
+        const liked = entries.some(entry => entry.movie.id === movie.id && entry.likedAt);
+        return (
+          <button key={movie.id} type="button" aria-label={`Like ${movie.title}`}
+            aria-pressed={liked} disabled={!canChangeMovie(movie.id)}
+            onClick={() => toggleMovie(movie, "like")}
+            className="rounded-lg border p-3 text-left aria-pressed:ring-2 disabled:opacity-50">
+            <span className="block aspect-[2/3] overflow-hidden rounded-lg">
+              {movie.poster_path && <Image unoptimized width={342} height={513} src={`https://image.tmdb.org/t/p/w342${movie.poster_path}`}
+                alt="" loading="lazy" className="h-full w-full object-cover" />}
+            </span>
+            <span className="mt-2 block font-semibold">{movie.title}</span>
+            <span className="block text-sm">{movie.release_date?.slice(0, 4)}</span>
+            <span className="block text-sm">{liked ? "♥ Liked" : "♡ Like"}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
