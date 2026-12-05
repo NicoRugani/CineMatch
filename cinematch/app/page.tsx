@@ -23,6 +23,12 @@ const likedIds = entries
   .map(entry => entry.movie.id)
   .join(",");
 
+  const ranked = useRankedMovies(likedIds);
+  // Filtering keeps the API's ranking and removes movies already watched or saved.
+  const suggestions = ranked?.status === "ready"
+    ? ranked.movies.filter(movie => !excludedIds.has(movie.id))
+    : [];
+
   const fromWatchlist = entries
   .filter(entry => entry.watchlistedAt !== null && entry.watchedAt === null)
   .map(entry => entry.movie);
@@ -53,11 +59,16 @@ const likedIds = entries
           <h2 id = "suggestions-heading" className = "mb-3 text-xl font-semibold">
             You Might Like
           </h2>
-          {likedIds ? (
-            <RecommendationResults key={likedIds} likedIds={likedIds}excludedIds={excludedIds}
-            />
-            ) : (
+          {!likedIds ? (
               <p>Like a movie to get recommendations.</p>
+            ) : !ranked ? (
+              <p role="status">Finding movies you might like…</p>
+            ) : ranked.status === "error" ? (
+              <p role="status">Recommendations couldn’t load.</p>
+            ) : suggestions.length > 0 ? (
+              <MovieShelf movies={suggestions} label="You Might Like" />
+            ) : (
+              <p>No new suggestions for these likes yet.</p>
             )}
         </section>
 
@@ -76,54 +87,44 @@ const likedIds = entries
   );
 }
 
-type RecommendationResultsProps = {
-  likedIds: string;
-  excludedIds: Set<number>;
-};
 
-/** Loads ranked picks and hides movies the visitor has watched or saved. */
-function RecommendationResults({
-  likedIds,
-  excludedIds,
-}: RecommendationResultsProps) {
-  const [movies, setMovies] = useState<Movie[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+type RankedResult =
+  | { ids: string; status: "ready"; movies: Movie[] }
+  | { ids: string; status: "error" };
+
+/** Loads one ranked list for the current set of liked movie IDs. */
+function useRankedMovies(likedIds: string) {
+  const [result, setResult] = useState<RankedResult | null>(null);
 
   useEffect(() => {
+    if (!likedIds) return;
+
     const controller = new AbortController();
 
-    async function loadRecommendations() {
+    async function load() {
       try {
         const params = new URLSearchParams({ ids: likedIds });
         const response = await fetch(`/api/movies/recommendations?${params}`, {
           signal: controller.signal,
         });
 
-        if (!response.ok) throw new Error("Recommendation request failed");
+        if (!response.ok) throw new Error("Recommendations request failed");
 
-        const rankedMovies: Movie[] = await response.json();
-        if (controller.signal.aborted) return;
-
-        setMovies(rankedMovies);
-        setStatus("ready");
+        const movies: Movie[] = await response.json();
+        if (!controller.signal.aborted) {
+          setResult({ ids: likedIds, status: "ready", movies });
+        }
       } catch {
-        if (!controller.signal.aborted) setStatus("error");
+        if (!controller.signal.aborted) {
+          setResult({ ids: likedIds, status: "error" });
+        }
       }
     }
 
-    void loadRecommendations();
+    void load();
     return () => controller.abort();
   }, [likedIds]);
 
-  if (status === "loading") return <p role="status">Finding movies you might like…</p>;
-  if (status === "error") return <p role="status">Recommendations couldn’t load.</p>;
-
-  // Filtering preserves the order supplied by the recommendations route.
-  const suggestions = movies.filter(movie => !excludedIds.has(movie.id));
-
-  if (suggestions.length === 0) return <p>No new suggestions for these likes yet.</p>;
-
-  return (
-    <MovieShelf movies={suggestions} label="You Might Like" />
-  );
+  // A change in likes can start a new request while the old result is in memory.
+  return result?.ids === likedIds ? result : null;
 }
