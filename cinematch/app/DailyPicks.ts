@@ -5,7 +5,11 @@ export type DailyPick = {
 };
 
 export const personalizedKey = "cinematch.dailyPersonalized";
-export const randomKey = "cinematch.dailyRandom";
+const montanaDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Denver" });
+
+export function sitePickDate() {
+    return montanaDate.format(new Date());
+}
 
 export function readDailyPick(key: string, day: string): DailyPick | null {
     try{

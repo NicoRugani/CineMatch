@@ -4,13 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import MovieCard, { type Movie } from "./MovieCard";
 import { useCollections } from "./CollectionProvider";
 import DailyRandomPick from "./DailyRandomPick";
+import { personalizedKey, readDailyPick, type DailyPick } from "./DailyPicks";
 import MovieShelf from "./MovieShelf";
 
 
 
 /** Discover (/) presents movie suggestions in the order supplied by the data source. */
 export default function Home() {
-  const { entries, ready } = useCollections(); 
+  const { entries, ready } = useCollections();
+  const [randomId, setRandomId] = useState<number | null>(null);
 
   const excludedIds = useMemo(() => {
     const savedIds = entries
@@ -52,6 +54,7 @@ const likedIds = entries
         {ready && (
         <DailyPersonalizedPick
           candidates={suggestions}
+          randomId={randomId}
           hasLikes={Boolean(likedIds)}
           loading={Boolean(likedIds) && !ranked}
           failed={ranked?.status === "error"}
@@ -63,7 +66,7 @@ const likedIds = entries
         <h2 id="daily-random" className="mb-3 text-xl font-semibold leading-7 sm:min-h-14">
           Random Pick
         </h2>
-        {ready && <DailyRandomPick excludedIds={excludedIds} />}
+        <DailyRandomPick onPick={setRandomId} />
       </section>
     </div>
 
@@ -141,45 +144,31 @@ function useRankedMovies(likedIds: string) {
   return result?.ids === likedIds ? result : null;
 }
 
-type DailyPick = { day: string; movie: Movie };
-
 type DailyPersonalizedProps = {
   candidates: Movie[];
+  randomId: number | null;
   hasLikes: boolean;
   loading: boolean;
   failed: boolean;
 };
 
 function DailyPersonalizedPick({
-  candidates, hasLikes, loading, failed,
+  candidates, randomId, hasLikes, loading, failed,
 }: DailyPersonalizedProps) {
   const [pick, setPick] = useState<DailyPick | null>(null);
 
   useEffect(() => {
-    const key = "cinematch.dailyPersonalized";
-
     function updatePick() {
       const day = new Date().toDateString();
-      const raw = localStorage.getItem(key);
-
-      // Look up today's choice first. It stays featured even after a Watchlist click.
-      if (raw) {
-        try {
-          const saved: DailyPick = JSON.parse(raw);
-          if (saved?.day === day && saved.movie?.id) {
-            setPick(current =>
-              current?.day === day && current.movie.id === saved.movie.id
-                ? current
-                : saved
-            );
-            return;
-          }
-        } catch {
-          localStorage.removeItem(key);
-        }
+      const saved = readDailyPick(personalizedKey, day);
+      if (saved && saved.movie.id !== randomId) {
+        setPick(current =>
+          current?.day === day && current.movie.id === saved.movie.id ? current : saved
+        );
+        return;
       }
 
-      const pool = candidates.slice(0, 5);
+      const pool = candidates.filter(movie => movie.id !== randomId).slice(0, 5);
       if (!pool.length) {
         setPick(null);
         return;
@@ -187,7 +176,7 @@ function DailyPersonalizedPick({
 
       const movie = pool[Math.floor(Math.random() * pool.length)];
       const next = { day, movie };
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(personalizedKey, JSON.stringify(next));
       setPick(next);
     }
 
@@ -199,9 +188,9 @@ function DailyPersonalizedPick({
       window.clearInterval(timer);
       window.removeEventListener("focus", updatePick);
     };
-  }, [candidates]);
+  }, [candidates, randomId]);
 
-  if (pick) return <MovieCard movie={pick.movie} featured />;
+  if (pick && pick.movie.id !== randomId) return <MovieCard movie={pick.movie} featured />;
   if (!hasLikes) return <p>Like a movie to get your daily recommendation.</p>;
   if (loading) return <p role="status">Finding your daily pick…</p>;
   if (failed) return <p role="status">Your daily pick couldn’t load.</p>;

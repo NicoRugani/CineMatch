@@ -2,23 +2,24 @@
 
 import {useEffect, useState} from "react";
 import MovieCard, {type Movie } from "./MovieCard";
-import { personalizedKey, randomKey, readDailyPick } from "./DailyPicks";
+import { sitePickDate } from "./DailyPicks";
 
 type RandomPickResult =
   | { status: "ready"; movie: Movie }
   | { status: "error" };
 
-export default function DailyRandomPick({ excludedIds }: { excludedIds: Set<number> }) {
+export default function DailyRandomPick({ onPick }: { onPick: (id: number) => void }) {
   const [result, setResult] = useState<RandomPickResult | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [day, setDay] = useState(() => new Date().toDateString());
+  const [day, setDay] = useState<string | null>(null);
 
   // Check the date if Discover stays open overnight or the visitor returns to the tab.
   useEffect(() => {
     function checkDate() {
-      setDay(new Date().toDateString());
+      setDay(sitePickDate());
     }
 
+    checkDate();
     const timer = window.setInterval(checkDate, 60_000);
     window.addEventListener("focus", checkDate);
 
@@ -29,54 +30,28 @@ export default function DailyRandomPick({ excludedIds }: { excludedIds: Set<numb
   }, []);
 
   useEffect(() => {
+    if (day === null) return;
     const controller = new AbortController();
 
     async function loadPick() {
       try {
-        const saved = readDailyPick(randomKey, day);
-        if (saved) {
-          setResult({ status: "ready", movie: saved.movie });
+        const response = await fetch("/api/movies/random", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Random movie request failed");
+
+        const movie: Movie = await response.json();
+        if (controller.signal.aborted) return;
+
+        const today = sitePickDate();
+        if (today !== day) {
+          setDay(today);
           return;
         }
 
-        setResult(null);
-
-        // A draw can land on a movie this visitor has already saved.
-        for (let draw = 0; draw < 4; draw++) {
-          const response = await fetch("/api/movies/random", {
-            cache: "no-store",
-            signal: controller.signal,
-          });
-
-          if (!response.ok) throw new Error("Random movie request failed");
-
-          const movie: Movie = await response.json();
-          if (controller.signal.aborted) return;
-
-          const today = new Date().toDateString();
-          if (today !== day) {
-            setDay(today);
-            return;
-          }
-
-          // Another tab may have saved today's pick while the request was running.
-          const existing = readDailyPick(randomKey, day);
-          if (existing) {
-            setResult({ status: "ready", movie: existing.movie });
-            return;
-          }
-
-          const personalized = readDailyPick(personalizedKey, day);
-          if (excludedIds.has(movie.id) || movie.id === personalized?.movie.id) {
-            continue;
-          }
-
-          localStorage.setItem(randomKey, JSON.stringify({ day, movie }));
-          setResult({ status: "ready", movie });
-          return;
-        }
-
-        setResult({ status: "error" });
+        onPick(movie.id);
+        setResult({ status: "ready", movie });
       } catch {
         if (!controller.signal.aborted) setResult({ status: "error" });
       }
@@ -84,7 +59,7 @@ export default function DailyRandomPick({ excludedIds }: { excludedIds: Set<numb
 
     void loadPick();
     return () => controller.abort();
-  }, [day, attempt, excludedIds]);
+  }, [day, attempt, onPick]);
 
   if (!result) return <p role="status">Finding today’s random movie…</p>;
 
