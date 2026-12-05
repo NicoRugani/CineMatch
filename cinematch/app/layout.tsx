@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import SessionStarter from "./SessionStarter";
 import NavMovieSearch from "./NavMovieSearch";
 import Link from "next/link";
 import { CollectionsProvider } from "./CollectionProvider";
@@ -39,7 +38,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <SessionStarter />
 
         {/* Search results and both pages use the same visitor collection. */}
         <CollectionsProvider>

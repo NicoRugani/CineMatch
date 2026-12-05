@@ -21,7 +21,7 @@ type MovieCardProps = {
 
 export default function MovieCard({movie, featured = false}: MovieCardProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
-    const { entries, toggleMovie } = useCollections();
+    const { entries, toggleMovie, canChangeMovie } = useCollections();
 
     // Find this visitor's saved state for the movie displayed on this card.
     const entry = entries.find(item => item.movie.id === movie.id);
@@ -77,6 +77,7 @@ export default function MovieCard({movie, featured = false}: MovieCardProps) {
                 type="button"
                 aria-label={'Like ' + movie.title}
                 aria-pressed={liked}
+                disabled={!canChangeMovie(movie.id)}
                 onClick={toggleLike}
                 className="min-h-9 rounded-md border px-1 py-1 text-sm"
             >
@@ -86,6 +87,7 @@ export default function MovieCard({movie, featured = false}: MovieCardProps) {
                 type="button"
                 aria-label={'Mark ' + movie.title + ' as watched'}
                 aria-pressed={watched}
+                disabled={!canChangeMovie(movie.id)}
                 onClick={toggleWatched}
                 className="min-h-9 rounded-md border px-1 py-1 text-sm"
             >
@@ -94,6 +96,7 @@ export default function MovieCard({movie, featured = false}: MovieCardProps) {
             <button
                 type="button"
                 aria-label={`${watchlisted ? "Remove" : "Add"} ${movie.title} ${watchlisted ? "from" : "to"} watchlist`}
+                disabled={!canChangeMovie(movie.id)}
                 onClick={toggleWatchlist}
                 className="min-h-14 rounded-md border px-1 py-1 text-sm"
             >

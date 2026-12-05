@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Movie } from "./MovieCard";
 
 
@@ -16,63 +16,108 @@ export type CollectionEntry = {
 
 type CollectionAction = "like" | "watched" | "watchlist";
 
+const actions = {
+  like: { route: "/api/favorites", field: "likedAt" },
+  watched: { route: "/api/watched", field: "watchedAt" },
+  watchlist: { route: "/api/watchlist", field: "watchlistedAt" },
+} as const;
+
 type CollectionsValue = {
   entries: CollectionEntry[];
-  toggleMovie: (movie: Movie, action: CollectionAction) => void;
+  canChangeMovie: (id: number) => boolean;
+  toggleMovie: (movie: Movie, action: CollectionAction) => Promise<void>;
 };
 
 const CollectionsContext = createContext<CollectionsValue | null>(null);
 
-/** Holds in-memory collection entries keyed by TMDB ID for components beneath this provider. */
+/** Loads the browser's collection and shares confirmed saves across every card. */
 export function CollectionsProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<CollectionEntry[]>([]);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
 
-  function toggleMovie(movie: Movie, action: CollectionAction) {
-    const now = new Date().toISOString();
+  const sessionRequest = useRef<Promise<Response> | null>(null);
+  const saving = useRef(new Set<number>());
 
-    setEntries(previous => {
-      const existing = previous.find(entry => entry.movie.id === movie.id);
+  useEffect(() => {
+    let active = true;
 
-      // A Discover or search result may be new to this visitor's collection.
-      const entry: CollectionEntry = existing ?? {
-        movie,
-        watchedAt: null,
-        likedAt: null,
-        watchlistedAt: null,
-      };
+    async function loadCollection() {
+      try {
+        // Finish establishing the cookie before asking whose movies to load.
+        sessionRequest.current ??= fetch("/api/session", { method: "POST" });
+        const session = await sessionRequest.current;
+        if (!session.ok) throw new Error("Session startup failed");
+        if (!active) return;
 
-      const updated = { ...entry };
+        const response = await fetch("/api/collection", { cache: "no-store" });
+        if (!response.ok) throw new Error("Collection load failed");
 
-      switch (action) {
-        case "watchlist":
-          updated.watchlistedAt = entry.watchlistedAt ? null : now;
-          break;
-
-        case "like":
-          updated.likedAt = entry.likedAt ? null : now;
-          // Preserve the original watched date when liking an older movie.
-          updated.watchedAt = entry.watchedAt ?? now;
-          break;
-
-        case "watched":
-          updated.watchedAt = entry.watchedAt ? null : now;
-          // A movie must be watched to stay liked. Its Watchlist date is independent.
-          if (updated.watchedAt === null) {
-            updated.likedAt = null;
-          }
-          break;
+        const saved: CollectionEntry[] = await response.json();
+        if (active) {
+          setEntries(saved);
+          setReady(true);
+        }
+      } catch {
+        if (active) setError("Couldn’t load your collection. Refresh to try again.");
       }
+    }
 
-      if (!existing) return [...previous, updated];
+    void loadCollection();
+    return () => { active = false; };
+  }, []);
 
-      return previous.map(item =>
-        item.movie.id === movie.id ? updated : item
-      );
-    });
+  async function toggleMovie(movie: Movie, action: CollectionAction) {
+    if (!ready || saving.current.has(movie.id)) return;
+
+    // Every copy of this movie shares the same in-flight save.
+    saving.current.add(movie.id);
+    setPendingIds(new Set(saving.current));
+    setError("");
+
+    const { route, field } = actions[action];
+    const existing = entries.find(entry => entry.movie.id === movie.id);
+    const removing = Boolean(existing?.[field]);
+
+    try {
+      const response = await fetch(route, {
+        method: removing ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(removing
+          ? { tmdbId: movie.id }
+          : {
+              tmdbId: movie.id,
+              title: movie.title,
+              poster_path: movie.poster_path,
+              release_date: movie.release_date,
+              overview: movie.overview,
+            }),
+      });
+
+      if (!response.ok) throw new Error("Collection save failed");
+      const { entry }: { entry: CollectionEntry | null } = await response.json();
+
+      // The server returns all three dates, including changes caused by Like or Unwatch.
+      setEntries(previous => {
+        const others = previous.filter(item => item.movie.id !== movie.id);
+        return entry ? [...others, entry] : others;
+      });
+    } catch {
+      setError(`Couldn’t update “${movie.title}”. Please try again.`);
+    } finally {
+      saving.current.delete(movie.id);
+      setPendingIds(new Set(saving.current));
+    }
+  }
+
+  function canChangeMovie(id: number) {
+    return ready && !pendingIds.has(id);
   }
 
   return (
-    <CollectionsContext.Provider value={{ entries, toggleMovie }}>
+    <CollectionsContext.Provider value={{ entries, canChangeMovie, toggleMovie }}>
+      {error && <p role="alert">{error}</p>}
       {children}
     </CollectionsContext.Provider>
   );
