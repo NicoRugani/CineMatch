@@ -73,15 +73,7 @@ export default function ProfilePage() {
         <main className="mx-auto w-full max-w-6xl space-y-8 px-5 py-8">
             <h1 className = "text-3xl font-semibold">My Profile</h1>
 
-            <section aria-labelledby="restart-session-heading" className="space-y-2">
-                <h2 id="restart-session-heading" className="text-2xl font-semibold">
-                    Restart Session
-                </h2>
-                <p>Clear your collection and start over.</p>
-                <button type="button" onClick={startOver} className="rounded-full border px-3 py-1.5 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2">
-                    Restart
-                </button>
-            </section>
+            
 
             <section aria-labelledby="watched-heading" className = "space-y-4">
                 <h2 id="watched-heading" className = "text-2xl font-semibold">
@@ -119,6 +111,16 @@ export default function ProfilePage() {
                 ) : (
                     <p>Save a movie to your watchlist to find it here later.</p>
                 )}
+            </section>
+
+            <section aria-labelledby="restart-session-heading" className="space-y-2">
+                <h2 id="restart-session-heading" className="text-2xl font-semibold">
+                    Restart Session
+                </h2>
+                <p>Clear your collection and start over.</p>
+                <button type="button" onClick={startOver} className="rounded-full border px-3 py-1.5 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2">
+                    Restart
+                </button>
             </section>
         </main>
     );

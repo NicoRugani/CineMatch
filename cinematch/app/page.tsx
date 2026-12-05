@@ -6,6 +6,7 @@ import { useCollections } from "./CollectionProvider";
 import DailyRandomPick from "./DailyRandomPick";
 import { personalizedKey, readDailyPick, type DailyPick } from "./DailyPicks";
 import MovieShelf from "./MovieShelf";
+import GenreBrowser from "./GenreBrowser";
 
 
 
@@ -87,6 +88,7 @@ const likedIds = entries
             )}
         </section>
 
+        <GenreBrowser />
         <section aria-labelledby = "watchlist-headong">
           <h2 id="watchlist-heading" className = "mb-3 text-xl font-semibold">
             From Your Watchlist
