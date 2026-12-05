@@ -68,6 +68,19 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, []);
 
+  // Update just this movie so overlapping saves for other movies are preserved.
+    function putEntry(id: number, entry: CollectionEntry | null) {
+    setEntries(current => {
+        if (!entry) return current.filter(item => item.movie.id !== id);
+
+        if (current.some(item => item.movie.id === id)) {
+        return current.map(item => item.movie.id === id ? entry : item);
+        }
+
+        return [...current, entry];
+    });
+    }
+
   async function toggleMovie(movie: Movie, action: CollectionAction) {
     if (!ready || saving.current.has(movie.id)) return;
 
@@ -79,6 +92,24 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
     const { route, field } = actions[action];
     const existing = entries.find(entry => entry.movie.id === movie.id);
     const removing = Boolean(existing?.[field]);
+    // Predict the new state while MariaDB saves the change.
+    const now = new Date().toISOString();
+    const next: CollectionEntry = {
+    movie,
+    watchedAt: null,
+    likedAt: null,
+    watchlistedAt: null,
+    ...existing,
+    };
+
+    next[field] = removing ? null : now;
+
+    // Liking implies Watched. Unwatching clears Like. Watchlist is independent.
+    if (action === "like" && !removing) next.watchedAt ??= now;
+    if (action === "watched" && removing) next.likedAt = null;
+
+    const stillSaved = next.watchedAt || next.likedAt || next.watchlistedAt;
+    putEntry(movie.id, stillSaved ? next : null);
 
     try {
       const response = await fetch(route, {
@@ -99,12 +130,11 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
       const { entry }: { entry: CollectionEntry | null } = await response.json();
 
       // The server returns all three dates, including changes caused by Like or Unwatch.
-      setEntries(previous => {
-        const others = previous.filter(item => item.movie.id !== movie.id);
-        return entry ? [...others, entry] : others;
-      });
+        // Replace the temporary dates with the database's confirmed entry.
+    putEntry(movie.id, entry);
     } catch {
-      setError(`Couldn’t update “${movie.title}”. Please try again.`);
+        putEntry(movie.id, existing ?? null);
+        setError(`Couldn’t update “${movie.title}”. Please try again.`);
     } finally {
       saving.current.delete(movie.id);
       setPendingIds(new Set(saving.current));
