@@ -25,6 +25,7 @@ const actions = {
 type CollectionsValue = {
   entries: CollectionEntry[];
   canChangeMovie: (id: number) => boolean;
+  ready: boolean;
   toggleMovie: (movie: Movie, action: CollectionAction) => Promise<void>;
 };
 
@@ -50,6 +51,12 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
         const session = await sessionRequest.current;
         if (!session.ok) throw new Error("Session startup failed");
         if (!active) return;
+        const { cookieReceived } = await session.clone().json();
+
+        // A new browser profile should get its own daily pick, including after Start over.
+        if (active && !cookieReceived) {
+        localStorage.removeItem("cinematch.dailyPersonalized");
+        }
 
         const response = await fetch("/api/collection", { cache: "no-store" });
         if (!response.ok) throw new Error("Collection load failed");
@@ -146,7 +153,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <CollectionsContext.Provider value={{ entries, canChangeMovie, toggleMovie }}>
+    <CollectionsContext.Provider value={{ entries, ready, canChangeMovie, toggleMovie }}>
       {error && <p role="alert">{error}</p>}
       {children}
     </CollectionsContext.Provider>

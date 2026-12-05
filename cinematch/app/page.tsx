@@ -9,7 +9,7 @@ import MovieShelf from "./MovieShelf";
 
 /** Discover (/) presents movie suggestions in the order supplied by the data source. */
 export default function Home() {
-  const {entries} = useCollections();  
+  const { entries, ready } = useCollections(); 
 
   const excludedIds = new Set(
     entries.filter(entry => entry.watchedAt !== null || entry.watchlistedAt !== null).map(entry => entry.movie.id)
@@ -44,7 +44,14 @@ const likedIds = entries
         <h2 id="daily-personalized" className="mb-3 text-xl font-semibold leading-7 sm:min-h-14">
           Your Daily Recommendation
         </h2>
-        <MovieCard movie={sampleDailyPicks.personalized} featured />
+        {ready && (
+        <DailyPersonalizedPick
+          candidates={suggestions}
+          hasLikes={Boolean(likedIds)}
+          loading={Boolean(likedIds) && !ranked}
+          failed={ranked?.status === "error"}
+        />
+      )}
       </section>
 
       <section aria-labelledby="daily-random" className="w-64 max-w-full">
@@ -127,4 +134,71 @@ function useRankedMovies(likedIds: string) {
 
   // A change in likes can start a new request while the old result is in memory.
   return result?.ids === likedIds ? result : null;
+}
+
+type DailyPick = { day: string; movie: Movie };
+
+type DailyPersonalizedProps = {
+  candidates: Movie[];
+  hasLikes: boolean;
+  loading: boolean;
+  failed: boolean;
+};
+
+function DailyPersonalizedPick({
+  candidates, hasLikes, loading, failed,
+}: DailyPersonalizedProps) {
+  const [pick, setPick] = useState<DailyPick | null>(null);
+
+  useEffect(() => {
+    const key = "cinematch.dailyPersonalized";
+
+    function updatePick() {
+      const day = new Date().toDateString();
+      const raw = localStorage.getItem(key);
+
+      // Look up today's choice first. It stays featured even after a Watchlist click.
+      if (raw) {
+        try {
+          const saved: DailyPick = JSON.parse(raw);
+          if (saved?.day === day && saved.movie?.id) {
+            setPick(current =>
+              current?.day === day && current.movie.id === saved.movie.id
+                ? current
+                : saved
+            );
+            return;
+          }
+        } catch {
+          localStorage.removeItem(key);
+        }
+      }
+
+      const pool = candidates.slice(0, 5);
+      if (!pool.length) {
+        setPick(null);
+        return;
+      }
+
+      const movie = pool[Math.floor(Math.random() * pool.length)];
+      const next = { day, movie };
+      localStorage.setItem(key, JSON.stringify(next));
+      setPick(next);
+    }
+
+    updatePick();
+    // Also check for a new day if Discover stays open or the visitor returns to the tab.
+    const timer = window.setInterval(updatePick, 60_000);
+    window.addEventListener("focus", updatePick);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updatePick);
+    };
+  }, [candidates]);
+
+  if (pick) return <MovieCard movie={pick.movie} featured />;
+  if (!hasLikes) return <p>Like a movie to get your daily recommendation.</p>;
+  if (loading) return <p role="status">Finding your daily pick…</p>;
+  if (failed) return <p role="status">Your daily pick couldn’t load.</p>;
+  return <p>No new pick for these likes yet.</p>;
 }
