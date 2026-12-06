@@ -27,6 +27,8 @@ body {
   --interaction-accent: var(--foreground);
   --progress-track: color-mix(in srgb, var(--foreground) 20%, var(--background));
   --selection: var(--interaction-accent);
+  --movie-panel: #18181b;
+  --movie-scrim: rgb(0 0 0 / 65%);
   --interaction-hover: color-mix(in srgb, var(--foreground) 10%, var(--background));
   --interaction-pressed: color-mix(in srgb, var(--foreground) 18%, var(--background));
   --interaction-disabled: color-mix(in srgb, var(--foreground) 45%, var(--background));
@@ -40,3 +42,118 @@ body {
   outline: 2px solid var(--interaction-focus);
   outline-offset: 2px;
 }
+
+/* Leave a space in the shelf while its card is expanded. */
+[data-detail-origin="away"] { visibility: hidden; }
+[data-detail-origin="moving"] { background-color: var(--background); }
+
+/* The native backdrop still handles dismissal. A persistent visual layer can
+   fade both directions, including after the native dialog has closed. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: var(--movie-scrim);
+  opacity: 0;
+  transition: opacity 320ms ease-in-out;
+}
+body:has(dialog[data-movie-details][open])::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  body::after { transition: none; }
+}
+
+:root[data-movie-motion] {
+  view-transition-name: none;
+  --movie-travel: 380ms;
+  --surface-start: var(--background);
+  --surface-end: var(--movie-panel);
+  --edge-start: var(--foreground);
+  --edge-end: white;
+}
+:root[data-movie-motion="close"] {
+  --movie-travel: 300ms;
+  --surface-start: var(--movie-panel);
+  --surface-end: var(--background);
+  --edge-start: white;
+  --edge-end: var(--foreground);
+}
+
+/* Draw the surface as one opaque, rounded shape. Only the content inside it
+   crossfades, so the shelf cannot bleed through its bottom edge. */
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) {
+  view-transition-name: movie-surface;
+  background-color: transparent;
+}
+[data-movie-action="like"] { --action-name: movie-like; }
+[data-movie-action="watched"] { --action-name: movie-watched; }
+[data-movie-action="watchlist"] { --action-name: movie-watchlist; }
+
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-action] {
+  view-transition-name: var(--action-name);
+  view-transition-class: movie-action;
+  border-color: transparent;
+}
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-poster] {
+  view-transition-name: movie-poster;
+}
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-title] {
+  view-transition-name: movie-title;
+}
+
+:root[data-movie-motion]::view-transition-group(*) {
+  animation-duration: var(--movie-travel);
+  animation-timing-function: cubic-bezier(.35, .05, .2, 1);
+}
+:root[data-movie-motion]::view-transition-image-pair(movie-surface) {
+  border-radius: .65rem;
+  overflow: clip;
+  animation: movie-surface-color var(--movie-travel) ease-in-out both;
+}
+:root[data-movie-motion]::view-transition-old(movie-surface),
+:root[data-movie-motion]::view-transition-new(movie-surface) {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+:root[data-movie-motion]::view-transition-old(movie-surface),
+:root[data-movie-motion]::view-transition-old(movie-title) {
+  animation: movie-content-out var(--movie-travel) ease-in-out both;
+}
+:root[data-movie-motion]::view-transition-new(movie-surface),
+:root[data-movie-motion]::view-transition-new(movie-title) {
+  animation: movie-content-in var(--movie-travel) ease-in-out both;
+}
+:root[data-movie-motion]::view-transition-old(movie-poster) { animation: none; opacity: 1; }
+:root[data-movie-motion]::view-transition-new(movie-poster) { animation: none; opacity: 0; }
+
+/* Each button carries its own outline from the stack to the row. Keep its
+   label at normal size while its bounds and wrap width change. */
+:root[data-movie-motion]::view-transition-image-pair(.movie-action) {
+  border-radius: .375rem;
+  overflow: clip;
+  box-shadow: inset 0 0 0 1px currentColor;
+  animation: movie-surface-color var(--movie-travel) cubic-bezier(.2, .75, .3, 1) both;
+}
+:root[data-movie-motion]::view-transition-old(.movie-action),
+:root[data-movie-motion]::view-transition-new(.movie-action) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: center;
+}
+:root[data-movie-motion]::view-transition-old(.movie-action) {
+  animation: movie-label-out var(--movie-travel) linear both;
+}
+:root[data-movie-motion]::view-transition-new(.movie-action) {
+  animation: movie-label-in var(--movie-travel) ease-out both;
+}
+@keyframes movie-surface-color {
+  from { background-color: var(--surface-start); color: var(--edge-start); }
+  to { background-color: var(--surface-end); color: var(--edge-end); }
+}
+@keyframes movie-content-out { from { opacity: 1; } 36%, to { opacity: 0; } }
+@keyframes movie-content-in { from, 32% { opacity: 0; } to { opacity: 1; } }
+@keyframes movie-label-out { from { opacity: 1; } 38%, to { opacity: 0; } }
+@keyframes movie-label-in { from, 18% { opacity: 0; } 54%, to { opacity: 1; } }

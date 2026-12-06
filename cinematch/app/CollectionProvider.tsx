@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { MovieDialogProvider } from "./MovieDialog";
 import { useRouter } from "next/navigation";
 import Welcome, { minimumLikes } from "./Welcome";
 import type { Movie } from "./MovieCard";
@@ -186,7 +187,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   return (
     <CollectionsContext.Provider value={{ entries, canChangeMovie, toggleMovie, setupScreen }}>
       {ready && error && <p role="alert">{error}</p>}
-      {children}
+      <MovieDialogProvider>{children}</MovieDialogProvider>
     </CollectionsContext.Provider>
   );
 }

@@ -18,6 +18,7 @@ export default function NavMovieSearch() {
   useEffect(() => {
     // A click or keyboard focus outside search dismisses the results.
     function dismissIfOutside(event: Event) {
+      if (event.target instanceof Element && event.target.closest("dialog[data-movie-details]")) return;
       if (
         event.target instanceof Node &&
         !searchRef.current?.contains(event.target)
