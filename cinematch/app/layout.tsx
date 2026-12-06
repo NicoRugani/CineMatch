@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               aria-label="Main navigation"
               className="relative grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-2 sm:grid-cols-[auto_1fr_auto]"
             >
-              <Link href="/" className="text-lg font-semibold">
+              <Link href="/" className="site-nav-link justify-self-start text-lg font-semibold">
                 CineMatch
               </Link>
 
@@ -45,20 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <NavMovieSearch />
               </div>
 
-              <CollectionNavigation>
-                <ul className="col-start-2 row-start-1 flex gap-4 sm:col-start-3">
-                  <li>
-                    <Link href="/" className="text-blue-500 hover:underline">
-                      Discover
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/profile" className="text-blue-500 hover:underline">
-                      Profile
-                    </Link>
-                  </li>
-                </ul>
-              </CollectionNavigation>
+              <CollectionNavigation />
             </nav>
           </header>
 

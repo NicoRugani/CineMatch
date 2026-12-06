@@ -5,15 +5,34 @@ import type { Movie } from "./MovieCard";
 import { useCollections } from "./CollectionProvider";
 import StarterMovieGrid from "./StarterMovieGrid";
 import MovieShelf from "./MovieShelf";
+import PressButton from "./PressButton";
 
 /** Lets visitors search the catalog from any page in the shared layout. */
 export default function NavMovieSearch() {
-  const [query, setQuery] = useState("");
+  const [{ query, term }, setSearch] = useState({ query: "", term: "" });
+  const panelContent = useRef<HTMLDivElement>(null);
+  const [panelHeight, setPanelHeight] = useState(0);
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Search the full catalog, including movies already watched or saved.
-  const searchTerm = query.trim();
+  const open = Boolean(query.trim());
+
+  function setQuery(value: string) {
+    // Keep the last search visible while its panel retracts.
+    setSearch(previous => previous.query === value ? previous : {
+      query: value,
+      term: value.trim() || previous.term,
+    });
+  }
+
+  useEffect(() => {
+    const content = panelContent.current!;
+    const observer = new ResizeObserver(() => {
+      setPanelHeight(content.offsetHeight);
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     // A click or keyboard focus outside search dismisses the results.
@@ -46,7 +65,7 @@ export default function NavMovieSearch() {
       role="search"
       className="min-w-0 w-full sm:max-w-md"
       onKeyDown={event => {
-        if (event.key !== "Escape" || !searchTerm) return;
+        if (event.key !== "Escape" || !open) return;
 
         // An open MovieCard dialog gets the first Escape.
         if (event.target instanceof Element && event.target.closest("dialog")) {
@@ -64,87 +83,86 @@ export default function NavMovieSearch() {
         ref={inputRef}
         id="nav-movie-search"
         type="search"
+        aria-controls="movie-search-results"
         placeholder="Search for a movie"
         value={query}
         onChange={event => setQuery(event.target.value)}
         className="w-full rounded-full border px-4 py-2"
       />
 
-      {searchTerm && (
-        <section
-          aria-label="Movie search results"
-          className="absolute inset-x-0 top-full z-30 max-h-[70dvh] overflow-y-auto border-b bg-[var(--background)] shadow-lg"
-        >
-          <SearchResults key={searchTerm} term={searchTerm} onClose={closeSearch} />
-        </section>
-      )}
+      <section
+        id="movie-search-results"
+        aria-label="Movie search results"
+        inert={!open}
+        className="movie-search-panel absolute inset-x-0 top-full z-30"
+        style={{ height: open ? panelHeight : 0 }}
+      >
+        <div ref={panelContent} className="max-h-[70dvh] overflow-y-auto overscroll-contain border-b bg-[var(--background)]">
+          <SearchResults term={term} open={open} onClose={closeSearch} />
+        </div>
+      </section>
     </div>
   );
 }
 
 type SearchResultsProps = {
-    term: string;
-    onClose: () => void;
+  term: string;
+  open: boolean;
+  onClose: () => void;
 };
 
-/** loads matches for one title and renders */
+type SearchResponse = { term: string; movies: Movie[]; failed?: boolean };
 
-function SearchResults({term, onClose}: SearchResultsProps) {
-    const { setupScreen } = useCollections();
-    const [movies, setMovies] = useState<Movie[]>([]);
-    const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+function SearchResults({ term, open, onClose }: SearchResultsProps) {
+  const { setupScreen } = useCollections();
+  const [result, setResult] = useState<SearchResponse | null>(null);
 
-    useEffect(() => {
-        const controller = new AbortController();
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
 
-        async function loadMovies(){
-            try{
-                const params = new URLSearchParams({query: term});
-                const response = await fetch(`/api/movies/search?${params}`, {signal: controller.signal});
-                if(!response.ok){
-                    throw new Error("Movie search failed");
-                }
+    async function loadMovies() {
+      try {
+        const params = new URLSearchParams({ query: term });
+        const response = await fetch(`/api/movies/search?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Movie search failed");
+        const movies: Movie[] = await response.json();
+        if (!controller.signal.aborted) setResult({ term, movies });
+      } catch {
+        if (!controller.signal.aborted) setResult({ term, movies: [], failed: true });
+      }
+    }
 
-                const matches: Movie[] = await response.json();
-                if(controller.signal.aborted) return;
+    const timer = window.setTimeout(loadMovies, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [term, open]);
 
-                setMovies(matches);
-                setStatus("ready");
-            } catch{
-                if(!controller.signal.aborted){
-                    setStatus("error");
-                }
-            }
-        }
-
-        const timer = window.setTimeout(loadMovies, 300);
-
-        return () => {
-            window.clearTimeout(timer);
-            controller.abort();
-        };
-    }, [term]);
-    
-    let message = "Searching...";
-    if (status === "error") {
-    message = "Movie search couldn't load. Close search and try again.";
-  } else if (status === "ready") {
-    message = movies.length === 0
-      ? `No movies found for “${term}”.`
-      : `${movies.length} ${movies.length === 1 ? "match" : "matches"}`;
+  const loading = result?.term !== term;
+  let message = "Searching…";
+  if (result && !loading) {
+    if (result.failed) message = "Movie search couldn't load. Close search and try again.";
+    else if (!result.movies.length) message = `No movies found for “${term}”.`;
+    else message = `${result.movies.length} ${result.movies.length === 1 ? "match" : "matches"}`;
   }
 
-  return(
-    <div className = "mx-auto max-w-6xl space-y-4 px-5 py-4">
-        <div className="flex items-center justify-between gap-4">
-            <p role="status">{message}</p>
-            <button type="button" onClick={onClose} className="rounded-full border px-3 py-1">
-                Close
-            </button>
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 px-5 py-4">
+      <div className="flex items-center justify-between gap-4">
+        <p role="status">{message}</p>
+        <PressButton onClick={onClose} className="control-button">
+          Close
+        </PressButton>
+      </div>
+      {result && result.movies.length > 0 && (
+        <div inert={loading} className={loading ? "opacity-40" : undefined}>
+          {setupScreen == null
+            ? <MovieShelf key={result.term} movies={result.movies} label="Search results" />
+            : <StarterMovieGrid key={result.term} movies={result.movies} />}
         </div>
-        {movies.length > 0 && (setupScreen == null
-          ? <MovieShelf movies={movies} label="Search results" />
-          : <StarterMovieGrid movies={movies} />)}
+      )}
     </div>
   );
 }

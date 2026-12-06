@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { MovieDialogProvider } from "./MovieDialog";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import Welcome, { minimumLikes } from "./Welcome";
 import type { Movie } from "./MovieCard";
 
@@ -16,6 +17,24 @@ export type CollectionEntry = {
 };
 
 
+
+export type SortOrder = "recent" | "oldest";
+
+export function getCollectionRow(
+  entries: CollectionEntry[],
+  dateField: "watchedAt" | "watchlistedAt",
+  order: SortOrder = "recent",
+) {
+  return entries
+    .filter(entry => entry[dateField] !== null)
+    .sort((a, b) => {
+      const first = a[dateField] ?? "";
+      const second = b[dateField] ?? "";
+      return order === "oldest"
+        ? first.localeCompare(second)
+        : second.localeCompare(first);
+    });
+}
 
 type CollectionAction = "like" | "watched" | "watchlist";
 
@@ -181,7 +200,9 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
       ? <p role="alert">{error}</p>
       : <main className="p-8" aria-busy="true">Loading your profile…</main>;
   } else if (!welcomeComplete) {
-    setupScreen = <Welcome likedCount={likedCount} saving={pendingIds.size > 0} onFinish={finishWelcome} />;
+    const savedLikes = entries.filter(entry => entry.likedAt && !pendingIds.has(entry.movie.id));
+    setupScreen = <Welcome likedCount={likedCount} saving={pendingIds.size > 0}
+      hasFiveSaved={savedLikes.length >= minimumLikes} onFinish={finishWelcome} />;
   }
 
   return (
@@ -208,7 +229,20 @@ export function CollectionPage({ children }: { children: ReactNode }) {
   return setupScreen ?? children;
 }
 
-export function CollectionNavigation({ children }: { children: ReactNode }) {
+export function CollectionNavigation() {
   const { setupScreen } = useCollections();
-  return setupScreen == null ? children : null;
+  const pathname = usePathname();
+  if (setupScreen != null) return null;
+
+  return (
+    <ul className="col-start-2 row-start-1 flex gap-1 sm:col-start-3">
+      {[{ href: "/", label: "Discover" }, { href: "/profile", label: "Profile" }].map(({ href, label }) => (
+        <li key={href}>
+          <Link href={href} className="site-nav-link site-nav-page" aria-current={pathname === href ? "page" : undefined}>
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }

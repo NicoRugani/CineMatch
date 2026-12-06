@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 
-import { CollectionPage, useCollections, type CollectionEntry } from "../CollectionProvider";
+import { CollectionPage, getCollectionRow, useCollections, type SortOrder } from "../CollectionProvider";
+import RestartSession from "./RestartSession";
 import MovieShelf from "../MovieShelf";
+import PressButton from "../PressButton";
 
 
 
-
-type SortOrder = "recent" | "oldest";
 
 type SortControlProps = {
     section: string;
@@ -18,24 +18,14 @@ type SortControlProps = {
 
 function SortControl({section, value, onChange}: SortControlProps) {
     return (
-        <select aria-label = {`Sort ${section}`} value={value} onChange = {event => onChange(event.target.value === "oldest" ? "oldest" : "recent")} className = "rounded-full border bg-transparent px-3 py-1.5 text-sm">
-
-            <option value="recent">Recently added</option>
-            <option value="oldest">Oldest</option>
-        </select>
+        <span className="select-control">
+            <select aria-label={`Sort ${section}`} value={value}
+                onChange={event => onChange(event.target.value === "oldest" ? "oldest" : "recent")}>
+                <option value="recent">Recently added</option>
+                <option value="oldest">Oldest</option>
+            </select>
+        </span>
     );
-}
-
-function getRow(entries: CollectionEntry[],dateField: "watchedAt" | "watchlistedAt", order: SortOrder,) {
-  return entries
-    .filter(entry => entry[dateField] !== null)
-    .sort((a, b) => {
-      const first = a[dateField] ?? "";
-      const second = b[dateField] ?? "";
-      return order === "oldest"
-        ? first.localeCompare(second)
-        : second.localeCompare(first);
-    });
 }
 
 /** Profile (/profile) displays Watched and Watchlist. Each row sorts by its own collection date. */
@@ -52,26 +42,9 @@ function Profile() {
 
 
     // Liked filters the Watched row only. A saved movie remains visible in Watchlist.
-    const watched = getRow(entries, "watchedAt", watchedOrder).filter(entry => !likedOnly || entry.likedAt !== null);
+    const watched = getCollectionRow(entries, "watchedAt", watchedOrder).filter(entry => !likedOnly || entry.likedAt !== null);
 
-    const watchlist = getRow(entries, "watchlistedAt", watchlistOrder);
-
-    async function startOver() {
-  const confirmed = window.confirm(
-    "Start a new profile? You’ll lose access to your current movie lists and reccomendations on this browser."
-  );
-  if (!confirmed) return;
-
-  try {
-    const response = await fetch("/api/session", { method: "DELETE" });
-    if (!response.ok) throw new Error("Session reset failed");
-
-    window.location.reload();
-  } catch {
-    window.alert("Couldn’t start a new profile. Please try again.");
-  }
-}
-
+    const watchlist = getCollectionRow(entries, "watchlistedAt", watchlistOrder);
 
     return (
         <main className="mx-auto w-full max-w-6xl space-y-8 px-5 py-8">
@@ -85,11 +58,10 @@ function Profile() {
                 </h2>
 
                 <div className = "flex flex-wrap items-center justify-bewteen gap-3">
-                    <div className = "flex items-center gap-2">
-                        <button type="button" aria-pressed={likedOnly} onClick={() => setLikedOnly(previous => !previous)} className = "rounded-full barder px-3 py-1.5 aria-pressed:ring-2 aria-pressed:border-blue-500">
-                            Liked 
-                        </button>
-                    </div>
+                    <PressButton className="control-button" aria-pressed={likedOnly}
+                        onClick={() => setLikedOnly(previous => !previous)}>
+                        <span><span aria-hidden="true">{likedOnly ? "♥" : "♡"}</span> Liked</span>
+                    </PressButton>
 
                     <SortControl section = "watched movies" value = {watchedOrder} onChange = {setWatchedOrder} />
                 </div>
@@ -117,15 +89,7 @@ function Profile() {
                 )}
             </section>
 
-            <section aria-labelledby="restart-session-heading" className="space-y-2">
-                <h2 id="restart-session-heading" className="text-2xl font-semibold">
-                    Restart Session
-                </h2>
-                <p>Clear your collection and start over.</p>
-                <button type="button" onClick={startOver} className="rounded-full border px-3 py-1.5 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2">
-                    Restart
-                </button>
-            </section>
+            <RestartSession />
         </main>
     );
 }

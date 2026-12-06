@@ -25,8 +25,14 @@ body {
 /* Shared interaction colors. These follow the active light or dark palette. */
 :root {
   --interaction-accent: var(--foreground);
+  --progress-complete: #197244;
+  --danger: #a5222c;
+  --danger-hover: #8b1822;
   --progress-track: color-mix(in srgb, var(--foreground) 20%, var(--background));
   --selection: var(--interaction-accent);
+  --movie-button-edge: color-mix(in srgb, currentColor 46%, transparent);
+  --movie-button-selected: color-mix(in srgb, currentColor 12%, transparent);
+  --movie-button-held: color-mix(in srgb, currentColor 20%, transparent);
   --movie-panel: #18181b;
   --movie-scrim: rgb(0 0 0 / 65%);
   --interaction-hover: color-mix(in srgb, var(--foreground) 10%, var(--background));
@@ -35,12 +41,230 @@ body {
   --interaction-focus: var(--foreground);
 }
 
-.starter-pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--selection); }
-.welcome-continue:enabled { background: var(--interaction-accent); color: var(--background); }
-.welcome-continue:disabled { color: var(--interaction-disabled); }
-.starter-pick:focus-visible, .welcome-continue:focus-visible {
+@media (prefers-color-scheme: dark) {
+  :root { --progress-complete: #62d89a; --danger: #a92d37; --danger-hover: #bd3641; }
+}
+.catalog-stale { opacity: .45; filter: grayscale(1); }
+
+.select-control {
+  display: inline-grid;
+  position: relative;
+  max-width: 100%;
+}
+.select-control select {
+  appearance: none;
+  min-height: 2.75rem;
+  max-width: 100%;
+  border: 1px solid currentColor;
+  border-radius: .625rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding: .375rem 2.25rem .375rem .875rem;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.select-control::after {
+  content: "";
+  position: absolute;
+  right: .9rem;
+  top: calc(50% - .3rem);
+  width: .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.select-control select:focus-visible {
   outline: 2px solid var(--interaction-focus);
   outline-offset: 2px;
+}
+
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: .625rem;
+  border-radius: .375rem;
+}
+.site-nav-link:focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: 2px;
+}
+.site-nav-page { position: relative; }
+.site-nav-page[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: .3rem;
+  margin-inline: auto;
+  width: 1rem;
+  border-bottom: 2px solid currentColor;
+}
+@media (hover: hover) {
+  .site-nav-page:hover { background: var(--interaction-hover); }
+}
+
+.shelf-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: .375rem;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.shelf-arrow:disabled { color: var(--interaction-disabled); }
+.shelf-arrow:focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .shelf-arrow:enabled:hover { background: var(--interaction-hover); }
+}
+.shelf-arrow:enabled:active { background: var(--interaction-pressed); }
+
+/* Soften just the part of a card that is leaving the shelf. */
+.shelf-viewport {
+  --edge-width: clamp(1.125rem, 3vw, 2.25rem);
+  --left-inset: 0px;
+  --right-inset: 0px;
+  position: relative;
+  isolation: isolate;
+  clip-path: polygon(
+    0 var(--left-inset), var(--edge-width) 0,
+    calc(100% - var(--edge-width)) 0, 100% var(--right-inset),
+    100% calc(100% - var(--right-inset)), calc(100% - var(--edge-width)) 100%,
+    var(--edge-width) 100%, 0 calc(100% - var(--left-inset))
+  );
+}
+.shelf-viewport[data-fade-left] { --left-inset: .75rem; }
+.shelf-viewport[data-fade-right] { --right-inset: .75rem; }
+.shelf-viewport::before, .shelf-viewport::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: var(--edge-width);
+  pointer-events: none;
+  backdrop-filter: blur(1.5px);
+  background: linear-gradient(var(--edge-direction), var(--background), transparent);
+  mask-image: linear-gradient(var(--edge-direction), black, transparent);
+  opacity: 0;
+}
+.shelf-viewport::before { left: 0; --edge-direction: to right; }
+.shelf-viewport::after { right: 0; --edge-direction: to left; }
+.shelf-viewport[data-fade-left]::before,
+.shelf-viewport[data-fade-right]::after { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-viewport::before, .shelf-viewport::after { transition: opacity 120ms ease-out; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .shelf-viewport article, .starter-pick .press-face {
+    transition: translate 140ms ease-out, scale 140ms ease-out;
+  }
+  .shelf-viewport article:hover,
+  .starter-pick:not([aria-disabled="true"], :active, [data-touch-held]):hover .press-face {
+    translate: 0 -2px;
+    scale: 1.012;
+  }
+}
+
+/* Keep the field anchored while the results open, resize or close below it. */
+.movie-search-panel {
+  overflow: clip;
+  box-shadow: 0 .5rem 1rem rgb(0 0 0 / 12%);
+  transition: height 200ms cubic-bezier(.2, .7, .3, 1), opacity 150ms ease-out;
+}
+.movie-search-panel[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .movie-search-panel { transition: none; }
+}
+
+/* The face moves inside a stationary button so the hit area stays put. */
+.press-button {
+  display: grid;
+  border-radius: .375rem;
+  font-size: .875rem;
+  line-height: 1.25rem;
+  touch-action: manipulation;
+}
+.press-face {
+  display: grid;
+  place-content: center;
+  padding: .25rem;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  box-shadow: 0 3px 0 var(--movie-button-edge);
+  pointer-events: none;
+}
+.press-button[aria-pressed="true"] .press-face {
+  background: var(--movie-button-selected);
+  font-weight: 600;
+}
+.press-button:enabled:not([aria-disabled="true"]):is(:active, [data-touch-held]) .press-face {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--movie-button-edge);
+  background: var(--button-held, var(--movie-button-held));
+  transition: transform 55ms ease-out, box-shadow 55ms ease-out;
+}
+.press-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .press-button:enabled:not([aria-disabled="true"]):is(:active, [data-touch-held]) .press-face {
+    transform: none;
+    transition: none;
+  }
+}
+
+.control-button { min-height: 2.75rem; }
+.control-button .press-face { padding-inline: .875rem; }
+.control-button:disabled { color: var(--interaction-disabled); }
+.control-button:disabled .press-face { box-shadow: none; }
+[data-movie-details] { --interaction-hover: color-mix(in srgb, currentColor 10%, var(--movie-panel)); }
+.starter-pick { border-radius: .5rem; }
+.starter-pick .press-face {
+  display: block;
+  padding: .75rem;
+}
+.starter-pick[aria-pressed="true"] .press-face {
+  outline: 2px solid var(--selection);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .control-button:enabled:hover .press-face, .select-control select:hover {
+    background: var(--interaction-hover);
+  }
+}
+
+.restart-dialog {
+  margin: auto;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: 90dvh;
+  overflow: auto;
+  border-radius: .875rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 1.5rem;
+}
+.restart-dialog::backdrop { background: var(--movie-scrim); }
+.restart-danger { --button-held: var(--danger-hover); min-height: 3.25rem; font-size: 1rem; font-weight: 700; }
+.restart-danger .press-face {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: white;
+  padding-inline: 1.25rem;
+}
+.restart-danger:enabled:is(:hover, :active, [data-touch-held]) .press-face {
+  background: var(--danger-hover);
 }
 
 /* Leave a space in the shelf while its card is expanded. */
@@ -93,7 +317,10 @@ body:has(dialog[data-movie-details][open])::after { opacity: 1; }
 :root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-action] {
   view-transition-name: var(--action-name);
   view-transition-class: movie-action;
+}
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-action] > .press-face {
   border-color: transparent;
+  box-shadow: none;
 }
 :root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-poster] {
   view-transition-name: movie-poster;
@@ -133,7 +360,7 @@ body:has(dialog[data-movie-details][open])::after { opacity: 1; }
 :root[data-movie-motion]::view-transition-image-pair(.movie-action) {
   border-radius: .375rem;
   overflow: clip;
-  box-shadow: inset 0 0 0 1px currentColor;
+  box-shadow: inset 0 0 0 1px currentColor, 0 3px 0 var(--movie-button-edge);
   animation: movie-surface-color var(--movie-travel) cubic-bezier(.2, .75, .3, 1) both;
 }
 :root[data-movie-motion]::view-transition-old(.movie-action),

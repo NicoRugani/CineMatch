@@ -8,8 +8,6 @@ type MovieShelfProps = {
     label: string;
 }
 
-// a sigle movie row with scroling and arrow controls
-
 export default function MovieShelf({movies, label}: MovieShelfProps) {
     const rowRef= useRef<HTMLDivElement>(null);
     const [canGoBack, setCanGoBack] = useState(false);
@@ -19,13 +17,11 @@ export default function MovieShelf({movies, label}: MovieShelfProps) {
         const row = rowRef.current;
         if (!row) return;
 
-        //remeasure after scrolling resizing, or adding/removing movies
-
         const updateButtons = () => {
             const remaining = row.scrollWidth - row.clientWidth - row.scrollLeft;
             setCanGoBack(row.scrollLeft > 1);
             setCanGoForward(remaining > 1);
-        }
+        };
 
         const observer = new ResizeObserver(updateButtons);
         observer.observe(row);
@@ -37,12 +33,11 @@ export default function MovieShelf({movies, label}: MovieShelfProps) {
         };
     }, [movies.length]);
 
-    function move(direction: -1 | 1){
+    function move(direction: -1 | 1) {
         const row = rowRef.current;
-        if(row) row.scrollBy({left: direction * row.clientWidth, behavior: "smooth"});
+        // The row's motion-safe scroll style follows the visitor's preference.
+        if (row) row.scrollBy({ left: direction * row.clientWidth });
     }
-
-   const buttonStyle = "rounded-full border px-3 py-1.5 enabled:hover:bg-current/10 " + "focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-35";
 
     return (
         <div className="space-y-2">
@@ -52,28 +47,34 @@ export default function MovieShelf({movies, label}: MovieShelfProps) {
                     aria-label={`Previous movies in ${label}`}
                     disabled={!canGoBack}
                     onClick={() => move(-1)}
-                    className={buttonStyle}
+                    className="shelf-arrow"
                 >
-                    &lt;
+                    ←
                 </button>
                 <button
                     type="button"
                     aria-label={`Next movies in ${label}`}
                     disabled={!canGoForward}
                     onClick={() => move(1)}
-                    className={buttonStyle}
+                    className="shelf-arrow"
                 >
-                    &gt;
+                    →
                 </button>
             </div>
 
-            <div 
-            ref={rowRef}
-            className="flex flex-nowrap gap-4 overflow-x-auto px-1 py-2 motion-safe:scroll-smooth"
+            <div
+                className="shelf-viewport"
+                data-fade-left={canGoBack || undefined}
+                data-fade-right={canGoForward || undefined}
             >
-                {movies.map(movie => (
-                    <MovieCard key={movie.id} movie={movie} />
-                ))}
+                <div
+                    ref={rowRef}
+                    className="flex flex-nowrap gap-4 overflow-x-auto px-1 py-2 motion-safe:scroll-smooth"
+                >
+                    {movies.map(movie => (
+                        <MovieCard key={movie.id} movie={movie} />
+                    ))}
+                </div>
             </div>
         </div>
     );

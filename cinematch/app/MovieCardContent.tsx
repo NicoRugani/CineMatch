@@ -1,5 +1,6 @@
 "use client";
 
+import PressButton from "./PressButton";
 import Image from "next/image";
 import { useState } from "react";
 import { useCollections } from "./CollectionProvider";
@@ -71,38 +72,36 @@ export function MovieActions({ movie, inDialog = false }: { movie: Movie; inDial
 
     return (
         <div className={inDialog ? "grid grid-cols-3 gap-2" : "grid grid-cols-1 gap-2"}>
-            <button
-                type="button"
+            <PressButton
                 aria-label={'Like ' + movie.title}
                 aria-pressed={liked}
                 disabled={!canChangeMovie(movie.id)}
                 data-movie-action="like"
                 onClick={toggleLike}
-                className="min-h-9 rounded-md border px-1 py-1 text-sm"
+                className="min-h-9"
             >
                 {liked ? "♥ Liked" : "♡ Like"}
-            </button>
-            <button
-                type="button"
+            </PressButton>
+            <PressButton
                 aria-label={'Mark ' + movie.title + ' as watched'}
                 aria-pressed={watched}
                 disabled={!canChangeMovie(movie.id)}
                 data-movie-action="watched"
                 onClick={toggleWatched}
-                className="min-h-9 rounded-md border px-1 py-1 text-sm"
+                className="min-h-9"
             >
                 {watched ? "✓ Watched" : "Mark watched"}
-            </button>
-            <button
-                type="button"
+            </PressButton>
+            <PressButton
                 aria-label={`${watchlisted ? "Remove" : "Add"} ${movie.title} ${watchlisted ? "from" : "to"} watchlist`}
                 disabled={!canChangeMovie(movie.id)}
+                aria-pressed={watchlisted}
                 data-movie-action="watchlist"
                 onClick={toggleWatchlist}
-                className={inDialog ? "min-h-9 rounded-md border px-1 py-1 text-sm" : "min-h-14 rounded-md border px-1 py-1 text-sm"}
+                className={inDialog ? "min-h-9" : "min-h-14"}
             >
                 {watchlisted ? "Remove from watchlist" : "Add to watchlist"}
-            </button>
+            </PressButton>
         </div>
     );
 }

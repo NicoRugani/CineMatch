@@ -3,6 +3,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { MovieActions, MoviePoster, type Movie } from "./MovieCardContent";
+import PressButton from "./PressButton";
 
 type OpenDetails = (movie: Movie, trigger: HTMLButtonElement) => void;
 type Selection = {
@@ -156,7 +157,7 @@ function MovieDialog({ selection, onClosed }: { selection: Selection; onClosed: 
               <h2 data-movie-title id="movie-details-title" className="text-3xl leading-tight font-semibold wrap-anywhere sm:text-5xl">{movie.title}</h2>
               <p>{movie.release_date?.slice(0, 4)}</p>
             </div>
-            <button type="button" onClick={dismiss} className="shrink-0 rounded-md border px-3 py-1.5 text-sm">Close</button>
+            <PressButton onClick={dismiss} className="control-button shrink-0">Close</PressButton>
           </div>
           <div className="flow-root">
             <div className="float-left mr-4 mb-2 w-2/5 max-w-44"><MoviePoster movie={movie} /></div>

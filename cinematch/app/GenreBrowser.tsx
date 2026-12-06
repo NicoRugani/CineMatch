@@ -1,5 +1,6 @@
 "use client";
 
+import PressButton from "./PressButton";
 import StarterMovieGrid from "./StarterMovieGrid";
 import { useEffect, useState } from "react";
 import type { Movie } from "./MovieCard";
@@ -13,12 +14,16 @@ type Catalog = {
 };
 
 export default function GenreBrowser({ starter = false }: { starter?: boolean }) {
-  const [genre, setGenre] = useState(starter ? "top" : "all");
-  const [page, setPage] = useState(1);
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; data: Catalog | null } | null>(null);
+  const [{ genre, page, requestId }, setRequest] = useState({
+    genre: starter ? "top" : "all", page: 1, requestId: 0,
+  });
+  const [result, setResult] = useState<{ id: number; page: number; data: Catalog } | null>(null);
+  const [failedId, setFailedId] = useState<number | null>(null);
   const url = `/api/movies/browse?genre=${genre}&page=${page}`;
-  const key = `${url}:${attempt}`;
+
+  function browse(nextGenre: string, nextPage: number) {
+    setRequest(current => ({ genre: nextGenre, page: nextPage, requestId: current.requestId + 1 }));
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -27,17 +32,19 @@ export default function GenreBrowser({ starter = false }: { starter?: boolean })
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) throw new Error("Genre request failed");
         const data: Catalog = await response.json();
-        if (!controller.signal.aborted) setResult({ key, data });
+        if (!controller.signal.aborted) setResult({ id: requestId, page, data });
       } catch {
-        if (!controller.signal.aborted) setResult({ key, data: null });
+        if (!controller.signal.aborted) setFailedId(requestId);
       }
     }
     void load();
     return () => controller.abort();
-  }, [url, key]);
+  }, [url, requestId, page]);
 
-  const data = result?.key === key ? result.data : undefined;
-  const options = result?.data?.genres ?? [];
+  const data = result?.data;
+  const failed = failedId === requestId;
+  const stale = result?.id !== requestId;
+  const options = data?.genres ?? [];
   const label = starter ? "Movies to get you started" : "Browse by genre";
 
   return (
@@ -45,31 +52,41 @@ export default function GenreBrowser({ starter = false }: { starter?: boolean })
       {!starter && <h2 className="text-xl font-semibold">{label}</h2>}
       <label className="inline-flex items-center gap-2">
         Genre
-        <select value={genre === "top" ? (data?.genre ?? "top") : genre}
-          className="rounded-full border bg-[var(--background)] px-3 py-1.5"
-          onChange={event => { setGenre(event.target.value); setPage(1); }}>
-          {!starter && <option value="all">All genres</option>}
-          {starter && !data && genre === "top" && <option value="top">Top genre</option>}
-          {(starter ? options.slice(0, 5) : options).map(item =>
-            <option key={item.id} value={item.id}>{item.name}</option>
-          )}
-        </select>
+        <span className="select-control">
+          <select value={genre === "top" ? (data?.genre ?? "top") : genre}
+            onChange={event => browse(event.target.value, 1)}>
+            {!starter && <option value="all">All genres</option>}
+            {starter && !data && genre === "top" && <option value="top">Top genre</option>}
+            {(starter ? options.slice(0, 5) : options).map(item =>
+              <option key={item.id} value={item.id}>{item.name}</option>
+            )}
+          </select>
+        </span>
       </label>
-      {data === undefined ? <p role="status">Loading movies…</p>
-        : data === null ? <p role="status">Couldn’t load movies. <button className="underline"
-            onClick={() => setAttempt(n => n + 1)}>Try again</button></p>
-        : <>
+      {failed ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert">Couldn’t load these movies.</p>
+          <PressButton className="control-button" onClick={() => browse(genre, page)}>Try again</PressButton>
+        </div>
+      ) : stale && <p role="status" className={data ? "sr-only" : undefined}>Loading movies…</p>}
+      {data && result && (
+        <>
+          <div inert={stale} className={stale ? "catalog-stale" : undefined}>
             {!data.movies.length ? <p>No movies found for this genre.</p> : starter ? (
               <StarterMovieGrid movies={data.movies} />
-            ) : <MovieShelf movies={data.movies} label={label} />}
-            {data.pages > 1 && <div className="flex items-center gap-4 text-sm">
-              <button disabled={page <= 1} className="underline disabled:opacity-40"
-                onClick={() => setPage(page - 1)}>Previous page</button>
-              <span>Page {page} of {data.pages}</span>
-              <button disabled={page >= data.pages} className="underline disabled:opacity-40"
-                onClick={() => setPage(page + 1)}>Next page</button>
-            </div>}
-          </>}
+            ) : <MovieShelf key={result.id} movies={data.movies} label={label} />}
+          </div>
+          {data.pages > 1 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm sm:gap-4">
+              <PressButton disabled={stale || page <= 1} className="control-button"
+                onClick={() => browse(genre, page - 1)}>Previous page</PressButton>
+              <span aria-live="polite">Page {result.page} of {data.pages}</span>
+              <PressButton disabled={stale || page >= data.pages} className="control-button"
+                onClick={() => browse(genre, page + 1)}>Next page</PressButton>
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }

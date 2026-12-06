@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import MovieCard, { type Movie } from "./MovieCard";
-import { CollectionPage, useCollections } from "./CollectionProvider";
+import { CollectionPage, getCollectionRow, useCollections } from "./CollectionProvider";
 import DailyRandomPick from "./DailyRandomPick";
 import { personalizedKey, readDailyPick, type DailyPick } from "./DailyPicks";
 import MovieShelf from "./MovieShelf";
@@ -41,9 +41,7 @@ const likedIds = entries
     ? ranked.movies.filter(movie => !excludedIds.has(movie.id))
     : [];
 
-  const fromWatchlist = entries
-  .filter(entry => entry.watchlistedAt !== null && entry.watchedAt === null)
-  .map(entry => entry.movie);
+  const fromWatchlist = getCollectionRow(entries, "watchlistedAt").map(entry => entry.movie);
 
   return(
 
@@ -91,7 +89,7 @@ const likedIds = entries
         </section>
 
         <GenreBrowser />
-        <section aria-labelledby = "watchlist-headong">
+        <section aria-labelledby="watchlist-heading">
           <h2 id="watchlist-heading" className = "mb-3 text-xl font-semibold">
             From Your Watchlist
           </h2>
