@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Movie } from "@/app/MovieCard";
+
+type RecommendedMovie = Movie & { vote_average: number };
 
 export async function GET(request: NextRequest) {
     const ids = request.nextUrl.searchParams
@@ -43,14 +46,14 @@ export async function GET(request: NextRequest) {
         );
     }
 
-    const results = await Promise.all(
+    const results: { results: RecommendedMovie[] }[] = await Promise.all(
         responses.map(response =>response.json())
     );
 
-    const movieMap = new Map<number, any>();
+    const movieMap = new Map<number, RecommendedMovie & { matchCount: number }>();
 
     results.forEach(result =>{
-        result.results.forEach((movie:any) =>{
+        result.results.forEach(movie =>{
             if(ids.includes(String(movie.id))) return;
             const existing = movieMap.get(movie.id);
             if(existing){

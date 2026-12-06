@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import MovieCard, { type Movie } from "./MovieCard";
-import { useCollections } from "./CollectionProvider";
+import { CollectionPage, useCollections } from "./CollectionProvider";
 import DailyRandomPick from "./DailyRandomPick";
 import { personalizedKey, readDailyPick, type DailyPick } from "./DailyPicks";
 import MovieShelf from "./MovieShelf";
@@ -12,6 +12,10 @@ import GenreBrowser from "./GenreBrowser";
 
 /** Discover (/) presents movie suggestions in the order supplied by the data source. */
 export default function Home() {
+  return <CollectionPage><Discover /></CollectionPage>;
+}
+
+function Discover() {
   const { entries } = useCollections();
   const [randomId, setRandomId] = useState<number | null>(null);
 

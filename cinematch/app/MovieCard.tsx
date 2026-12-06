@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import {useRef, useState} from "react";
 import {useCollections} from "./CollectionProvider";
 
@@ -51,7 +52,11 @@ export default function MovieCard({movie, featured = false}: MovieCardProps) {
     const poster = (
         <span className="block aspect-[2/3] w-full overflow-hidden rounded-lg">
             {posterPath && posterPath !== failedPosterPath ? (
-                <img
+                <Image
+                    unoptimized
+                    width={500}
+                    height={750}
+                    loading="eager"
                     key={posterPath}
                     src={`https://image.tmdb.org/t/p/w500${posterPath}`}
                     alt={`${movie.title} poster`}

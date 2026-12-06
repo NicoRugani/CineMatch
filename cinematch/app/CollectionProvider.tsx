@@ -25,6 +25,7 @@ const actions = {
 } as const;
 
 type CollectionsValue = {
+  setupScreen: ReactNode;
   entries: CollectionEntry[];
   canChangeMovie: (id: number) => boolean;
   toggleMovie: (movie: Movie, action: CollectionAction) => Promise<void>;
@@ -177,15 +178,22 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
     return ready && !pendingIds.has(id);
   }
 
+  let setupScreen: ReactNode = null;
+  if (!ready) {
+    setupScreen = error
+      ? <p role="alert">{error}</p>
+      : <main className="p-8" aria-busy="true">Loading your profile…</main>;
+  } else if (welcomeStep !== "complete") {
+    setupScreen = (
+      <Welcome step={welcomeStep} likedCount={likedCount} saving={pendingIds.size > 0}
+        onStart={() => changeWelcomeStep("picking")} onFinish={() => changeWelcomeStep("complete")} />
+    );
+  }
+
   return (
-    <CollectionsContext.Provider value={{ entries, canChangeMovie, toggleMovie }}>
-      {error && <p role="alert">{error}</p>}
-      {!ready ? (
-        !error && <main className="p-8" aria-busy="true">Loading your profile…</main>
-      ) : welcomeStep === "complete" ? children : (
-        <Welcome step={welcomeStep} likedCount={likedCount} saving={pendingIds.size > 0}
-          onStart={() => changeWelcomeStep("picking")} onFinish={() => changeWelcomeStep("complete")} />
-      )}
+    <CollectionsContext.Provider value={{ entries, canChangeMovie, toggleMovie, setupScreen }}>
+      {ready && error && <p role="alert">{error}</p>}
+      {children}
     </CollectionsContext.Provider>
   );
 }
@@ -198,4 +206,15 @@ export function useCollections() {
   }
 
   return collection;
+}
+
+/** Keep the route mounted while its page shows loading or onboarding. */
+export function CollectionPage({ children }: { children: ReactNode }) {
+  const { setupScreen } = useCollections();
+  return setupScreen ?? children;
+}
+
+export function CollectionNavigation({ children }: { children: ReactNode }) {
+  const { setupScreen } = useCollections();
+  return setupScreen == null ? children : null;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import MovieCard, { type Movie } from "./MovieCard";
+import type { Movie } from "./MovieCard";
 import MovieShelf from "./MovieShelf";
 
 /** Lets visitors search the catalog from any page in the shared layout. */

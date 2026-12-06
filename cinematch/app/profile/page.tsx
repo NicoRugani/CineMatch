@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { useCollections, type CollectionEntry } from "../CollectionProvider";
+import { CollectionPage, useCollections, type CollectionEntry } from "../CollectionProvider";
 import MovieShelf from "../MovieShelf";
 
 
@@ -40,6 +40,10 @@ function getRow(entries: CollectionEntry[],dateField: "watchedAt" | "watchlisted
 
 /** Profile (/profile) displays Watched and Watchlist. Each row sorts by its own collection date. */
 export default function ProfilePage() {
+  return <CollectionPage><Profile /></CollectionPage>;
+}
+
+function Profile() {
     // Profile reads the same collection that the movie cards update.
     const { entries } = useCollections();
     const [likedOnly, setLikedOnly] = useState(false);
