@@ -3,42 +3,46 @@
 import GenreBrowser from "./GenreBrowser";
 
 export const minimumLikes = 5;
-export type WelcomeStep = "intro" | "picking" | "complete";
 
 type WelcomeProps = {
-  step: Exclude<WelcomeStep, "complete">;
   likedCount: number;
   saving: boolean;
-  onStart: () => void;
   onFinish: () => void;
 };
 
-const buttonStyle = "rounded-full border px-4 py-2 disabled:opacity-40";
+function PickProgress({ count }: { count: number }) {
+  const fraction = Math.min(count / minimumLikes, 1);
+  return (
+    <span className="relative grid size-14 shrink-0 place-items-center" aria-hidden="true">
+      <svg viewBox="0 0 48 48" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth="3">
+        <circle cx="24" cy="24" r="21" stroke="var(--progress-track)" />
+        <circle cx="24" cy="24" r="21" pathLength="1" strokeDasharray="1"
+          strokeDashoffset={1 - fraction} stroke="var(--interaction-accent)"
+          className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-150" />
+      </svg>
+      <span className="text-sm font-semibold tabular-nums">{count}/{minimumLikes}</span>
+    </span>
+  );
+}
 
-export default function Welcome({ step, likedCount, saving, onStart, onFinish }: WelcomeProps) {
-  if (step === "intro") {
-    return (
-      <main className="mx-auto w-full max-w-6xl space-y-4 px-5 py-8">
-        <h1 className="text-3xl font-semibold">Welcome to CineMatch</h1>
-        <p>Pick at least five movies you like. We’ll use them to find your first recommendations.</p>
-        <button type="button" onClick={onStart} className={buttonStyle}>Choose my movies</button>
-      </main>
-    );
-  }
-
-  const remaining = Math.max(0, minimumLikes - likedCount);
+export default function Welcome({ likedCount, saving, onFinish }: WelcomeProps) {
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-5 py-8">
-      <h1 className="text-3xl font-semibold">Pick your favorites</h1>
-      <p>Select at least five movies. They can all be from the same genre. Select a movie again to remove it.</p>
-      <div className="flex flex-wrap items-center gap-4">
-        <span role="status" aria-atomic="true">
-          {likedCount} selected{remaining > 0 && ` · Pick ${remaining} more`}{saving && " · Saving…"}
-        </span>
-        <button type="button" onClick={onFinish} disabled={remaining > 0 || saving}
-          className={buttonStyle}>Continue to Discover</button>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold">Welcome to CineMatch</h1>
+        <PickProgress count={likedCount} />
       </div>
+      <p>Scroll down to choose at least five movies you like. We’ll use them to build your recommendations.</p>
+      <p role="status" aria-atomic="true" className="sr-only">
+        {likedCount} movies selected. {saving ? "Saving changes." : likedCount >= minimumLikes
+          ? "You can continue to Discover." : `Choose ${minimumLikes - likedCount} more.`}
+      </p>
       <GenreBrowser starter />
+      <div className="flex items-center gap-4">
+        <PickProgress count={likedCount} />
+        <button type="button" onClick={onFinish} disabled={likedCount < minimumLikes || saving}
+          className="welcome-continue rounded-full border px-4 py-2">Continue to Discover</button>
+      </div>
     </main>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Movie } from "./MovieCard";
+import { useCollections } from "./CollectionProvider";
+import StarterMovieGrid from "./StarterMovieGrid";
 import MovieShelf from "./MovieShelf";
 
 /** Lets visitors search the catalog from any page in the shared layout. */
@@ -87,6 +89,7 @@ type SearchResultsProps = {
 /** loads matches for one title and renders */
 
 function SearchResults({term, onClose}: SearchResultsProps) {
+    const { setupScreen } = useCollections();
     const [movies, setMovies] = useState<Movie[]>([]);
     const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
@@ -138,7 +141,9 @@ function SearchResults({term, onClose}: SearchResultsProps) {
                 Close
             </button>
         </div>
-        {movies.length > 0 && <MovieShelf movies={movies} label="Search results" />}
+        {movies.length > 0 && (setupScreen == null
+          ? <MovieShelf movies={movies} label="Search results" />
+          : <StarterMovieGrid movies={movies} />)}
     </div>
   );
 }

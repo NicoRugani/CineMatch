@@ -21,3 +21,22 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Shared interaction colors. These follow the active light or dark palette. */
+:root {
+  --interaction-accent: var(--foreground);
+  --progress-track: color-mix(in srgb, var(--foreground) 20%, var(--background));
+  --selection: var(--interaction-accent);
+  --interaction-hover: color-mix(in srgb, var(--foreground) 10%, var(--background));
+  --interaction-pressed: color-mix(in srgb, var(--foreground) 18%, var(--background));
+  --interaction-disabled: color-mix(in srgb, var(--foreground) 45%, var(--background));
+  --interaction-focus: var(--foreground);
+}
+
+.starter-pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--selection); }
+.welcome-continue:enabled { background: var(--interaction-accent); color: var(--background); }
+.welcome-continue:disabled { color: var(--interaction-disabled); }
+.starter-pick:focus-visible, .welcome-continue:focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: 2px;
+}

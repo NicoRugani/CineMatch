@@ -32,20 +32,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
         {/* Search results and both pages use the same visitor collection. */}
         <CollectionsProvider>
-          <CollectionNavigation>
-            <header className="border-b">
-              <nav
-                aria-label="Main navigation"
-                className="relative grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-2 sm:grid-cols-[auto_1fr_auto]"
-              >
-                <Link href="/" className="text-lg font-semibold">
-                  CineMatch
-                </Link>
+          <header className="border-b">
+            <nav
+              aria-label="Main navigation"
+              className="relative grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-2 sm:grid-cols-[auto_1fr_auto]"
+            >
+              <Link href="/" className="text-lg font-semibold">
+                CineMatch
+              </Link>
 
-                <div className="col-span-2 row-start-2 flex justify-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                  <NavMovieSearch />
-                </div>
+              <div className="col-span-2 row-start-2 flex justify-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                <NavMovieSearch />
+              </div>
 
+              <CollectionNavigation>
                 <ul className="col-start-2 row-start-1 flex gap-4 sm:col-start-3">
                   <li>
                     <Link href="/" className="text-blue-500 hover:underline">
@@ -58,9 +58,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     </Link>
                   </li>
                 </ul>
-              </nav>
-            </header>
-          </CollectionNavigation>
+              </CollectionNavigation>
+            </nav>
+          </header>
 
           {children}
         </CollectionsProvider>
