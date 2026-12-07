@@ -3,9 +3,6 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-}
-
-@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -22,5 +19,462 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-weight: 475;
 }
+
+main h1 {
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-weight: 760;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+main section h2 {
+  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -.03em;
+}
+.movie-title {
+  min-height: 2.5em;
+  font-size: 1.0625rem;
+  font-weight: 675;
+  line-height: 1.25;
+  letter-spacing: -.018em;
+}
+.movie-year { color: var(--text-muted); font-weight: 520; }
+.like-label { display: inline-flex; align-items: center; gap: .4em; }
+.like-label svg { flex: none; }
+.pick-progress[data-complete] {
+  border-radius: 50%;
+  background: var(--progress-complete);
+  color: var(--background);
+}
+
+.daily-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: clamp(.875rem, 2vw, 1.5rem);
+}
+.daily-picks > section {
+  min-width: 0;
+  border: 1px solid var(--featured-border);
+  border-radius: 1rem;
+}
+.daily-picks > section > h2 {
+  margin: 0;
+  padding: .65rem 1rem;
+  border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0;
+  background: var(--featured-tint);
+  color: var(--featured-accent);
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  font-weight: 680;
+  line-height: 1.24;
+}
+.daily-picks > section > p { padding: 1rem; }
+.daily-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(.75rem, 1.6vw, 1.25rem);
+  align-items: start;
+  padding: clamp(.875rem, 1.6vw, 1.25rem);
+  border-radius: .6875rem;
+}
+.daily-poster { width: 100%; border-radius: .5rem; }
+/* The poster and title open the same dialog; the actions remain independently clickable. */
+.daily-poster::after { content: ""; position: absolute; inset: 0; border-radius: .6875rem; }
+.daily-card-info { min-width: 0; }
+.daily-card .movie-title {
+  margin-top: 0;
+  min-height: 0;
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+}
+.daily-actions { position: relative; margin-top: 1rem; }
+
+/* Shared interaction colors. These follow the active light or dark palette. */
+:root {
+  --interaction-accent: var(--foreground);
+  --featured-accent: var(--interaction-accent);
+  --featured-tint: color-mix(in srgb, var(--featured-accent) 8%, var(--background));
+  --featured-border: color-mix(in srgb, var(--featured-accent) 30%, var(--background));
+  --progress-complete: var(--interaction-accent);
+  --danger: var(--foreground);
+  --danger-hover: color-mix(in srgb, var(--danger) 85%, var(--background));
+  --text-muted: color-mix(in srgb, var(--foreground) 70%, var(--background));
+  --progress-track: color-mix(in srgb, var(--foreground) 20%, var(--background));
+  --selection: var(--interaction-accent);
+  --movie-button-edge: color-mix(in srgb, currentColor 46%, transparent);
+  --movie-button-selected: color-mix(in srgb, currentColor 12%, transparent);
+  --movie-button-held: color-mix(in srgb, currentColor 20%, transparent);
+  --movie-panel: color-mix(in srgb, var(--foreground) 5%, var(--background));
+  --movie-scrim: rgb(0 0 0 / 65%);
+  --interaction-hover: color-mix(in srgb, var(--foreground) 10%, var(--background));
+  --interaction-pressed: color-mix(in srgb, var(--foreground) 18%, var(--background));
+  --interaction-disabled: color-mix(in srgb, var(--foreground) 45%, var(--background));
+  --interaction-focus: var(--foreground);
+}
+
+.catalog-stale { opacity: .45; filter: grayscale(1); }
+
+.select-control {
+  display: inline-grid;
+  position: relative;
+  max-width: 100%;
+}
+.select-control select {
+  appearance: none;
+  min-height: 2.75rem;
+  max-width: 100%;
+  border: 1px solid currentColor;
+  border-radius: .625rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding: .375rem 2.25rem .375rem .875rem;
+  font-size: .875rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.select-control::after {
+  content: "";
+  position: absolute;
+  right: .9rem;
+  top: calc(50% - .3rem);
+  width: .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.select-control select:focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: 2px;
+}
+
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: .625rem;
+  border-radius: .375rem;
+  font-weight: 580;
+}
+.site-nav-link:not(.site-nav-page) { font-weight: 730; letter-spacing: -.03em; }
+.site-nav-link:focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: 2px;
+}
+.site-nav-page { position: relative; }
+.site-nav-page[aria-current="page"] {
+  color: var(--featured-accent);
+  background: var(--featured-tint);
+}
+.site-nav-page[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: .3rem;
+  margin-inline: auto;
+  width: 1rem;
+  border-bottom: 2px solid currentColor;
+}
+@media (hover: hover) {
+  .site-nav-page:hover { background: var(--interaction-hover); }
+}
+
+.shelf-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: .375rem;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.shelf-arrow:disabled { color: var(--interaction-disabled); }
+.shelf-arrow:focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .shelf-arrow:enabled:hover { background: var(--interaction-hover); }
+}
+.shelf-arrow:enabled:active { background: var(--interaction-pressed); }
+
+/* Soften just the part of a card that is leaving the shelf. */
+.shelf-viewport article { border-color: var(--featured-border); border-radius: .75rem; }
+@media (min-width: 64rem) {
+  /* A partial fifth poster leaves a cue to scroll. */
+  .shelf-viewport article { flex-basis: calc((100% - 4rem) / 4.8); }
+}
+.shelf-viewport {
+  --edge-width: clamp(1.125rem, 3vw, 2.25rem);
+  --left-inset: 0px;
+  --right-inset: 0px;
+  position: relative;
+  isolation: isolate;
+  clip-path: polygon(
+    0 var(--left-inset), var(--edge-width) 0,
+    calc(100% - var(--edge-width)) 0, 100% var(--right-inset),
+    100% calc(100% - var(--right-inset)), calc(100% - var(--edge-width)) 100%,
+    var(--edge-width) 100%, 0 calc(100% - var(--left-inset))
+  );
+}
+.shelf-viewport[data-fade-left] { --left-inset: .75rem; }
+.shelf-viewport[data-fade-right] { --right-inset: .75rem; }
+.shelf-viewport::before, .shelf-viewport::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: var(--edge-width);
+  pointer-events: none;
+  backdrop-filter: blur(1.5px);
+  background: linear-gradient(var(--edge-direction), var(--background), transparent);
+  mask-image: linear-gradient(var(--edge-direction), black, transparent);
+  opacity: 0;
+}
+.shelf-viewport::before { left: 0; --edge-direction: to right; }
+.shelf-viewport::after { right: 0; --edge-direction: to left; }
+.shelf-viewport[data-fade-left]::before,
+.shelf-viewport[data-fade-right]::after { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-viewport::before, .shelf-viewport::after { transition: opacity 120ms ease-out; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .shelf-viewport article, .starter-pick .press-face {
+    transition: translate 140ms ease-out, scale 140ms ease-out;
+  }
+  .shelf-viewport article:hover,
+  .starter-pick:not([aria-disabled="true"], :active, [data-touch-held]):hover .press-face {
+    translate: 0 -2px;
+    scale: 1.012;
+  }
+}
+
+/* Keep the field anchored while the results open, resize or close below it. */
+.movie-search-panel {
+  overflow: clip;
+  box-shadow: 0 .5rem 1rem rgb(0 0 0 / 12%);
+  transition: height 200ms cubic-bezier(.2, .7, .3, 1), opacity 150ms ease-out;
+}
+.movie-search-panel[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .movie-search-panel { transition: none; }
+}
+
+/* The face moves inside a stationary button so the hit area stays put. */
+.press-button {
+  display: grid;
+  border-radius: .375rem;
+  font-size: .875rem;
+  font-weight: 580;
+  line-height: 1.25rem;
+  touch-action: manipulation;
+}
+.press-face {
+  display: grid;
+  place-content: center;
+  padding: .25rem;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  box-shadow: 0 3px 0 var(--movie-button-edge);
+  pointer-events: none;
+}
+.press-button[aria-pressed="true"] .press-face {
+  background: var(--movie-button-selected);
+  font-weight: 600;
+}
+.press-button[data-movie-action][aria-pressed="true"] .press-face {
+  background: var(--featured-accent);
+  border-color: var(--featured-accent);
+  color: var(--background);
+  --button-held: color-mix(in srgb, var(--featured-accent) 85%, var(--foreground));
+}
+.press-button:enabled:not([aria-disabled="true"]):is(:active, [data-touch-held]) .press-face {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--movie-button-edge);
+  background: var(--button-held, var(--movie-button-held));
+  transition: transform 55ms ease-out, box-shadow 55ms ease-out;
+}
+.press-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .press-button:enabled:not([aria-disabled="true"]):is(:active, [data-touch-held]) .press-face {
+    transform: none;
+    transition: none;
+  }
+}
+
+.control-button { min-height: 2.75rem; }
+.control-button .press-face { padding-inline: .875rem; }
+.control-button:disabled { color: var(--interaction-disabled); }
+.control-button:disabled .press-face { box-shadow: none; }
+[data-movie-details] {
+  --interaction-hover: color-mix(in srgb, currentColor 10%, var(--movie-panel));
+  color: var(--foreground);
+  box-shadow: 0 10px 36px rgb(0 0 0 / 14%);
+}
+.starter-pick { border-radius: .5rem; }
+.starter-pick .press-face {
+  display: block;
+  padding: .75rem;
+}
+.starter-pick[aria-pressed="true"] .press-face {
+  outline: 2px solid var(--selection);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .control-button:enabled:hover .press-face, .select-control select:hover {
+    background: var(--interaction-hover);
+  }
+}
+
+.restart-dialog {
+  margin: auto;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: 90dvh;
+  overflow: auto;
+  border-radius: .875rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 1.5rem;
+}
+.restart-dialog::backdrop { background: var(--movie-scrim); }
+.restart-danger { --button-held: var(--danger-hover); min-height: 3.25rem; font-size: 1rem; font-weight: 700; }
+.restart-danger .press-face {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--background);
+  padding-inline: 1.25rem;
+}
+.restart-danger:enabled:is(:hover, :active, [data-touch-held]) .press-face {
+  background: var(--danger-hover);
+}
+
+/* Leave a space in the shelf while its card is expanded. */
+[data-detail-origin="away"] { visibility: hidden; }
+[data-detail-origin="moving"] { background-color: var(--background); }
+
+/* The native backdrop still handles dismissal. A persistent visual layer can
+   fade both directions, including after the native dialog has closed. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: rgb(0 0 0 / 22%);
+  opacity: 0;
+  transition: opacity 320ms ease-in-out;
+}
+body:has(dialog[data-movie-details][open])::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  body::after { transition: none; }
+}
+
+:root[data-movie-motion] {
+  view-transition-name: none;
+  --movie-travel: 380ms;
+  --surface-start: var(--background);
+  --surface-end: var(--movie-panel);
+  --edge-start: var(--foreground);
+  --edge-end: var(--foreground);
+}
+:root[data-movie-motion="close"] {
+  --movie-travel: 300ms;
+  --surface-start: var(--movie-panel);
+  --surface-end: var(--background);
+  --edge-start: var(--foreground);
+  --edge-end: var(--foreground);
+}
+
+/* Draw the surface as one opaque, rounded shape. Only the content inside it
+   crossfades, so the shelf cannot bleed through its bottom edge. */
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) {
+  view-transition-name: movie-surface;
+  background-color: transparent;
+}
+[data-movie-action="like"] { --action-name: movie-like; }
+[data-movie-action="watched"] { --action-name: movie-watched; }
+[data-movie-action="watchlist"] { --action-name: movie-watchlist; }
+
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-action] {
+  view-transition-name: var(--action-name);
+  view-transition-class: movie-action;
+}
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-action] > .press-face {
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-poster] {
+  view-transition-name: movie-poster;
+}
+:root[data-movie-motion] :is([data-detail-origin="moving"], [data-movie-details][open]) [data-movie-title] {
+  view-transition-name: movie-title;
+}
+
+:root[data-movie-motion]::view-transition-group(*) {
+  animation-duration: var(--movie-travel);
+  animation-timing-function: cubic-bezier(.35, .05, .2, 1);
+}
+:root[data-movie-motion]::view-transition-image-pair(movie-surface) {
+  border-radius: .65rem;
+  overflow: clip;
+  animation: movie-surface-color var(--movie-travel) ease-in-out both;
+}
+:root[data-movie-motion]::view-transition-old(movie-surface),
+:root[data-movie-motion]::view-transition-new(movie-surface) {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+:root[data-movie-motion]::view-transition-old(movie-surface),
+:root[data-movie-motion]::view-transition-old(movie-title) {
+  animation: movie-content-out var(--movie-travel) ease-in-out both;
+}
+:root[data-movie-motion]::view-transition-new(movie-surface),
+:root[data-movie-motion]::view-transition-new(movie-title) {
+  animation: movie-content-in var(--movie-travel) ease-in-out both;
+}
+:root[data-movie-motion]::view-transition-old(movie-poster) { animation: none; opacity: 1; }
+:root[data-movie-motion]::view-transition-new(movie-poster) { animation: none; opacity: 0; }
+
+/* Each button carries its own outline from the stack to the row. Keep its
+   label at normal size while its bounds and wrap width change. */
+:root[data-movie-motion]::view-transition-image-pair(.movie-action) {
+  border-radius: .375rem;
+  overflow: clip;
+  box-shadow: inset 0 0 0 1px currentColor, 0 3px 0 var(--movie-button-edge);
+  animation: movie-surface-color var(--movie-travel) cubic-bezier(.2, .75, .3, 1) both;
+}
+:root[data-movie-motion]::view-transition-old(.movie-action),
+:root[data-movie-motion]::view-transition-new(.movie-action) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: center;
+}
+:root[data-movie-motion]::view-transition-old(.movie-action) {
+  animation: movie-label-out var(--movie-travel) linear both;
+}
+:root[data-movie-motion]::view-transition-new(.movie-action) {
+  animation: movie-label-in var(--movie-travel) ease-out both;
+}
+@keyframes movie-surface-color {
+  from { background-color: var(--surface-start); color: var(--edge-start); }
+  to { background-color: var(--surface-end); color: var(--edge-end); }
+}
+@keyframes movie-content-out { from { opacity: 1; } 36%, to { opacity: 0; } }
+@keyframes movie-content-in { from, 32% { opacity: 0; } to { opacity: 1; } }
+@keyframes movie-label-out { from { opacity: 1; } 38%, to { opacity: 0; } }
+@keyframes movie-label-in { from, 18% { opacity: 0; } 54%, to { opacity: 1; } }
