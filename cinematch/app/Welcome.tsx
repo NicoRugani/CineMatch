@@ -15,8 +15,8 @@ type WelcomeProps = {
 function PickProgress({ count, complete }: { count: number; complete: boolean }) {
   const fraction = Math.min(count / minimumLikes, 1);
   return (
-    <span className="relative grid size-14 shrink-0 place-items-center"
-      style={{ color: complete ? "var(--progress-complete)" : "var(--interaction-accent)" }} aria-hidden="true">
+    <span className="pick-progress relative grid size-14 shrink-0 place-items-center"
+      data-complete={complete || undefined} aria-hidden="true">
       <svg viewBox="0 0 48 48" className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth="3">
         <circle cx="24" cy="24" r="21" stroke="var(--progress-track)" />
         <circle cx="24" cy="24" r="21" pathLength="1" strokeDasharray="1"

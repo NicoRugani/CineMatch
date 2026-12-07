@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
         {/* Search results and both pages use the same visitor collection. */}
         <CollectionsProvider>
-          <header className="border-b">
+          <header className="sticky top-0 z-30 shrink-0 border-b bg-[var(--background)]">
             <nav
               aria-label="Main navigation"
               className="relative grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-2 sm:grid-cols-[auto_1fr_auto]"

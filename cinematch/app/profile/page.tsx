@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CollectionPage, getCollectionRow, useCollections, type SortOrder } from "../CollectionProvider";
 import RestartSession from "./RestartSession";
 import MovieShelf from "../MovieShelf";
+import LikeLabel from "../LikeLabel";
 import PressButton from "../PressButton";
 
 
@@ -60,7 +61,7 @@ function Profile() {
                 <div className = "flex flex-wrap items-center justify-bewteen gap-3">
                     <PressButton className="control-button" aria-pressed={likedOnly}
                         onClick={() => setLikedOnly(previous => !previous)}>
-                        <span><span aria-hidden="true">{likedOnly ? "♥" : "♡"}</span> Liked</span>
+                        <LikeLabel liked={likedOnly} label="Liked" />
                     </PressButton>
 
                     <SortControl section = "watched movies" value = {watchedOrder} onChange = {setWatchedOrder} />

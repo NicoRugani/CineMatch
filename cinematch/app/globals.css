@@ -19,21 +19,95 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-weight: 475;
 }
+
+main h1 {
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-weight: 760;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+main section h2 {
+  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -.03em;
+}
+.movie-title {
+  min-height: 2.5em;
+  font-size: 1.0625rem;
+  font-weight: 675;
+  line-height: 1.25;
+  letter-spacing: -.018em;
+}
+.movie-year { color: var(--text-muted); font-weight: 520; }
+.like-label { display: inline-flex; align-items: center; gap: .4em; }
+.like-label svg { flex: none; }
+.pick-progress[data-complete] {
+  border-radius: 50%;
+  background: var(--progress-complete);
+  color: var(--background);
+}
+
+.daily-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: clamp(.875rem, 2vw, 1.5rem);
+}
+.daily-picks > section {
+  min-width: 0;
+  border: 1px solid var(--featured-border);
+  border-radius: 1rem;
+}
+.daily-picks > section > h2 {
+  margin: 0;
+  padding: .65rem 1rem;
+  border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0;
+  background: var(--featured-tint);
+  color: var(--featured-accent);
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  font-weight: 680;
+  line-height: 1.24;
+}
+.daily-picks > section > p { padding: 1rem; }
+.daily-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(.75rem, 1.6vw, 1.25rem);
+  align-items: start;
+  padding: clamp(.875rem, 1.6vw, 1.25rem);
+  border-radius: .6875rem;
+}
+.daily-poster { width: 100%; border-radius: .5rem; }
+/* The poster and title open the same dialog; the actions remain independently clickable. */
+.daily-poster::after { content: ""; position: absolute; inset: 0; border-radius: .6875rem; }
+.daily-card-info { min-width: 0; }
+.daily-card .movie-title {
+  margin-top: 0;
+  min-height: 0;
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+}
+.daily-actions { position: relative; margin-top: 1rem; }
 
 /* Shared interaction colors. These follow the active light or dark palette. */
 :root {
   --interaction-accent: var(--foreground);
-  --progress-complete: #197244;
-  --danger: #a5222c;
-  --danger-hover: #8b1822;
+  --featured-accent: var(--interaction-accent);
+  --featured-tint: color-mix(in srgb, var(--featured-accent) 8%, var(--background));
+  --featured-border: color-mix(in srgb, var(--featured-accent) 30%, var(--background));
+  --progress-complete: var(--interaction-accent);
+  --danger: var(--foreground);
+  --danger-hover: color-mix(in srgb, var(--danger) 85%, var(--background));
+  --text-muted: color-mix(in srgb, var(--foreground) 70%, var(--background));
   --progress-track: color-mix(in srgb, var(--foreground) 20%, var(--background));
   --selection: var(--interaction-accent);
   --movie-button-edge: color-mix(in srgb, currentColor 46%, transparent);
   --movie-button-selected: color-mix(in srgb, currentColor 12%, transparent);
   --movie-button-held: color-mix(in srgb, currentColor 20%, transparent);
-  --movie-panel: #18181b;
+  --movie-panel: color-mix(in srgb, var(--foreground) 5%, var(--background));
   --movie-scrim: rgb(0 0 0 / 65%);
   --interaction-hover: color-mix(in srgb, var(--foreground) 10%, var(--background));
   --interaction-pressed: color-mix(in srgb, var(--foreground) 18%, var(--background));
@@ -41,9 +115,6 @@ body {
   --interaction-focus: var(--foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root { --progress-complete: #62d89a; --danger: #a92d37; --danger-hover: #bd3641; }
-}
 .catalog-stale { opacity: .45; filter: grayscale(1); }
 
 .select-control {
@@ -61,6 +132,7 @@ body {
   color: var(--foreground);
   padding: .375rem 2.25rem .375rem .875rem;
   font-size: .875rem;
+  font-weight: 550;
   cursor: pointer;
 }
 .select-control::after {
@@ -86,12 +158,18 @@ body {
   min-height: 2.75rem;
   padding-inline: .625rem;
   border-radius: .375rem;
+  font-weight: 580;
 }
+.site-nav-link:not(.site-nav-page) { font-weight: 730; letter-spacing: -.03em; }
 .site-nav-link:focus-visible {
   outline: 2px solid var(--interaction-focus);
   outline-offset: 2px;
 }
 .site-nav-page { position: relative; }
+.site-nav-page[aria-current="page"] {
+  color: var(--featured-accent);
+  background: var(--featured-tint);
+}
 .site-nav-page[aria-current="page"]::after {
   content: "";
   position: absolute;
@@ -127,6 +205,11 @@ body {
 .shelf-arrow:enabled:active { background: var(--interaction-pressed); }
 
 /* Soften just the part of a card that is leaving the shelf. */
+.shelf-viewport article { border-color: var(--featured-border); border-radius: .75rem; }
+@media (min-width: 64rem) {
+  /* A partial fifth poster leaves a cue to scroll. */
+  .shelf-viewport article { flex-basis: calc((100% - 4rem) / 4.8); }
+}
 .shelf-viewport {
   --edge-width: clamp(1.125rem, 3vw, 2.25rem);
   --left-inset: 0px;
@@ -192,6 +275,7 @@ body {
   display: grid;
   border-radius: .375rem;
   font-size: .875rem;
+  font-weight: 580;
   line-height: 1.25rem;
   touch-action: manipulation;
 }
@@ -207,6 +291,12 @@ body {
 .press-button[aria-pressed="true"] .press-face {
   background: var(--movie-button-selected);
   font-weight: 600;
+}
+.press-button[data-movie-action][aria-pressed="true"] .press-face {
+  background: var(--featured-accent);
+  border-color: var(--featured-accent);
+  color: var(--background);
+  --button-held: color-mix(in srgb, var(--featured-accent) 85%, var(--foreground));
 }
 .press-button:enabled:not([aria-disabled="true"]):is(:active, [data-touch-held]) .press-face {
   transform: translateY(2px);
@@ -229,7 +319,11 @@ body {
 .control-button .press-face { padding-inline: .875rem; }
 .control-button:disabled { color: var(--interaction-disabled); }
 .control-button:disabled .press-face { box-shadow: none; }
-[data-movie-details] { --interaction-hover: color-mix(in srgb, currentColor 10%, var(--movie-panel)); }
+[data-movie-details] {
+  --interaction-hover: color-mix(in srgb, currentColor 10%, var(--movie-panel));
+  color: var(--foreground);
+  box-shadow: 0 10px 36px rgb(0 0 0 / 14%);
+}
 .starter-pick { border-radius: .5rem; }
 .starter-pick .press-face {
   display: block;
@@ -260,7 +354,7 @@ body {
 .restart-danger .press-face {
   border-color: var(--danger);
   background: var(--danger);
-  color: white;
+  color: var(--background);
   padding-inline: 1.25rem;
 }
 .restart-danger:enabled:is(:hover, :active, [data-touch-held]) .press-face {
@@ -279,7 +373,7 @@ body::after {
   inset: 0;
   z-index: 40;
   pointer-events: none;
-  background: var(--movie-scrim);
+  background: rgb(0 0 0 / 22%);
   opacity: 0;
   transition: opacity 320ms ease-in-out;
 }
@@ -294,13 +388,13 @@ body:has(dialog[data-movie-details][open])::after { opacity: 1; }
   --surface-start: var(--background);
   --surface-end: var(--movie-panel);
   --edge-start: var(--foreground);
-  --edge-end: white;
+  --edge-end: var(--foreground);
 }
 :root[data-movie-motion="close"] {
   --movie-travel: 300ms;
   --surface-start: var(--movie-panel);
   --surface-end: var(--background);
-  --edge-start: white;
+  --edge-start: var(--foreground);
   --edge-end: var(--foreground);
 }
 

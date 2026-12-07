@@ -49,27 +49,22 @@ const likedIds = entries
       <h1 className="text-3xl font-semibold">Discover</h1>
 
 
-      <div className="mx-auto grid max-w-2xl justify-items-center gap-8 sm:grid-cols-2">
-      <section aria-labelledby="daily-personalized" className="w-64 max-w-full">
-        <h2 id="daily-personalized" className="mb-3 text-xl font-semibold leading-7 sm:min-h-14">
-          Your Daily Recommendation
-        </h2>
-        <DailyPersonalizedPick
-          candidates={suggestions}
-          randomId={randomId}
-          hasLikes={Boolean(likedIds)}
-          loading={Boolean(likedIds) && !ranked}
-          failed={ranked?.status === "error"}
-        />
-      </section>
-
-      <section aria-labelledby="daily-random" className="w-64 max-w-full">
-        <h2 id="daily-random" className="mb-3 text-xl font-semibold leading-7 sm:min-h-14">
-          Random Pick
-        </h2>
-        <DailyRandomPick onPick={setRandomId} />
-      </section>
-    </div>
+      <div className="daily-picks">
+        <section aria-labelledby="daily-personalized">
+          <h2 id="daily-personalized" className="text-xl font-semibold leading-7">Your Daily Recommendation</h2>
+          <DailyPersonalizedPick
+            candidates={suggestions}
+            randomId={randomId}
+            hasLikes={Boolean(likedIds)}
+            loading={Boolean(likedIds) && !ranked}
+            failed={ranked?.status === "error"}
+          />
+        </section>
+        <section aria-labelledby="daily-random">
+          <h2 id="daily-random" className="text-xl font-semibold leading-7">Random Pick</h2>
+          <DailyRandomPick onPick={setRandomId} />
+        </section>
+      </div>
 
         <section aria-labelledby = "suggestions-heading">
           <h2 id = "suggestions-heading" className = "mb-3 text-xl font-semibold">

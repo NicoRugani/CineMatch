@@ -1,5 +1,6 @@
 "use client";
 
+import LikeLabel from "./LikeLabel";
 import PressButton from "./PressButton";
 import Image from "next/image";
 import { useState } from "react";
@@ -80,7 +81,7 @@ export function MovieActions({ movie, inDialog = false }: { movie: Movie; inDial
                 onClick={toggleLike}
                 className="min-h-9"
             >
-                {liked ? "♥ Liked" : "♡ Like"}
+                <LikeLabel liked={liked} />
             </PressButton>
             <PressButton
                 aria-label={'Mark ' + movie.title + ' as watched'}

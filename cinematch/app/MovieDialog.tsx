@@ -147,7 +147,7 @@ function MovieDialog({ selection, onClosed }: { selection: Selection; onClosed: 
 
   return (
     <dialog ref={dialogRef} data-movie-details aria-labelledby="movie-details-title"
-      className="m-auto max-h-[85dvh] w-[min(92vw,40rem)] origin-top-left overflow-hidden rounded-xl border-0 bg-[var(--movie-panel)] p-0 text-white backdrop:bg-transparent"
+      className="m-auto max-h-[85dvh] w-[min(92vw,40rem)] origin-top-left overflow-hidden rounded-xl border-0 bg-[var(--movie-panel)] p-0 backdrop:bg-transparent"
       onCancel={event => { event.preventDefault(); dismiss(); }}
       onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
       <div className="flex max-h-[85dvh] flex-col">

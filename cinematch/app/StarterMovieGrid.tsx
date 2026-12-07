@@ -1,5 +1,6 @@
 "use client";
 
+import LikeLabel from "./LikeLabel";
 import PressButton from "./PressButton";
 import Image from "next/image";
 import { useCollections } from "./CollectionProvider";
@@ -22,7 +23,7 @@ export default function StarterMovieGrid({ movies }: { movies: Movie[] }) {
             </span>
             <span className="mt-2 block font-semibold">{movie.title}</span>
             <span className="block text-sm">{movie.release_date?.slice(0, 4)}</span>
-            <span className="block text-sm">{liked ? "♥ Liked" : "♡ Like"}</span>
+            <span className="block text-sm"><LikeLabel liked={liked} /></span>
           </PressButton>
         );
       })}
